@@ -15,6 +15,7 @@ import com.example.eduffixx.data.model.Ticket
 @Composable
 fun PantallaListaTickets(
     tickets: List<Ticket>,
+    cargando: Boolean = false,
     nombreUsuario: String,
     rol: String,
     onCambiarEstado: (id: Int, nuevoEstado: String) -> Unit = { _, _ -> },
@@ -62,7 +63,14 @@ fun PantallaListaTickets(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (tickets.isEmpty()) {
+            if (cargando && tickets.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else if (tickets.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center

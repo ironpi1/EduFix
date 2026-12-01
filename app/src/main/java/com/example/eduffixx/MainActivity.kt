@@ -5,21 +5,22 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.room.Room
-import com.example.eduffixx.data.AppDataBases
-import com.example.eduffixx.data.model.Ticket
-import com.example.eduffixx.data.model.Usuario
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.eduffixx.ui.screens.PantallaFormulario
 import com.example.eduffixx.ui.screens.PantallaListaTickets
 import com.example.eduffixx.ui.screens.PantallaLogin
 import com.example.eduffixx.ui.screens.PantallaRegistro
 import com.example.eduffixx.ui.theme.EduFfixXTheme
-import kotlinx.coroutines.launch
+import com.example.eduffixx.viewmodel.AuthViewModel
+import com.example.eduffixx.viewmodel.TicketViewModel
 
 enum class Pantalla {
     LOGIN,
@@ -30,19 +31,8 @@ enum class Pantalla {
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var db: AppDataBases
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        db = Room.databaseBuilder(
-            applicationContext,
-            AppDataBases::class.java,
-            "eduffix_db"
-        )
-            .fallbackToDestructiveMigration()
-            .build()
-
         enableEdgeToEdge()
         setContent {
             EduFfixXTheme {
@@ -50,134 +40,114 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
+                    val authViewModel: AuthViewModel = viewModel()
+                    val ticketViewModel: TicketViewModel = viewModel()
+
+                    val authState by authViewModel.uiState.collectAsState()
+                    val ticketState by ticketViewModel.uiState.collectAsState()
+
                     var pantallaActual by remember { mutableStateOf(Pantalla.LOGIN) }
-                    var nombreUsuario by remember { mutableStateOf("") }
-                    var rolUsuario by remember { mutableStateOf("") }
 
-                    var listaTickets by remember { mutableStateOf<List<Ticket>>(emptyList()) }
-                    val coroutineScope = rememberCoroutineScope()
+                    // Mostrar toasts para mensajes de éxito o error
+                    LaunchedEffect(authState.mensajeError, authState.mensajeExito) {
+                        authState.mensajeError?.let {
+                            Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show()
+                            authViewModel.limpiarMensajes()
+                        }
+                        authState.mensajeExito?.let {
+                            Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show()
+                            authViewModel.limpiarMensajes()
+                        }
+                    }
 
-                    fun cargarTickets() {
-                        coroutineScope.launch {
-                            listaTickets = db.ticketDao().listar()
+                    LaunchedEffect(ticketState.mensajeError, ticketState.mensajeExito) {
+                        ticketState.mensajeError?.let {
+                            Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show()
+                            ticketViewModel.limpiarMensajes()
+                        }
+                        ticketState.mensajeExito?.let {
+                            Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show()
+                            ticketViewModel.limpiarMensajes()
                         }
                     }
 
                     LaunchedEffect(pantallaActual) {
                         if (pantallaActual == Pantalla.LISTA) {
-                            cargarTickets()
+                            ticketViewModel.cargarTickets()
                         }
                     }
 
-                    when (pantallaActual) {
-                        Pantalla.LOGIN -> {
-                            PantallaLogin(
-                                onIngresar = { rut, contrasena ->
-                                    coroutineScope.launch {
-                                        val usuario = db.usuarioDao().iniciar(rut, contrasena)
-                                        if (usuario != null) {
-                                            nombreUsuario = usuario.nombre
-                                            rolUsuario = usuario.rol
-                                            Toast.makeText(
-                                                this@MainActivity,
-                                                "Bienvenido ${usuario.nombre}",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        when (pantallaActual) {
+                            Pantalla.LOGIN -> {
+                                PantallaLogin(
+                                    cargando = authState.cargando,
+                                    onIngresar = { rut, contrasena ->
+                                        authViewModel.login(rut, contrasena) {
                                             pantallaActual = Pantalla.LISTA
-                                        } else {
-                                            Toast.makeText(
-                                                this@MainActivity,
-                                                "RUT o contraseña incorrectos",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
                                         }
+                                    },
+                                    onIrARegistro = {
+                                        pantallaActual = Pantalla.REGISTRO
                                     }
-                                },
-                                onIrARegistro = {
-                                    pantallaActual = Pantalla.REGISTRO
-                                }
-                            )
-                        }
+                                )
+                            }
 
-                        Pantalla.REGISTRO -> {
-                            PantallaRegistro(
-                                onRegistrar = { nombre, rut, contrasena, rol ->
-                                    coroutineScope.launch {
-                                        val nuevoUsuario = Usuario(
-                                            rut = rut,
-                                            nombre = nombre,
-                                            contrasena = contrasena,
-                                            rol = rol
-                                        )
-                                        db.usuarioDao().registrar(nuevoUsuario)
-                                        nombreUsuario = nombre
-                                        rolUsuario = rol
-                                        Toast.makeText(
-                                            this@MainActivity,
-                                            "Cuenta registrada con éxito",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                            Pantalla.REGISTRO -> {
+                                PantallaRegistro(
+                                    cargando = authState.cargando,
+                                    onRegistrar = { nombre, rut, contrasena, rol ->
+                                        authViewModel.registrar(nombre, rut, contrasena, rol) {
+                                            pantallaActual = Pantalla.LISTA
+                                        }
+                                    },
+                                    onVolverLogin = {
+                                        pantallaActual = Pantalla.LOGIN
+                                    }
+                                )
+                            }
+
+                            Pantalla.LISTA -> {
+                                val usuario = authState.usuarioLogueado
+                                PantallaListaTickets(
+                                    tickets = ticketState.tickets,
+                                    cargando = ticketState.cargando,
+                                    nombreUsuario = usuario?.nombre ?: "Invitado",
+                                    rol = usuario?.rol ?: "SOLICITANTE",
+                                    onCambiarEstado = { id, nuevoEstado ->
+                                        ticketViewModel.cambiarEstadoTicket(id, nuevoEstado)
+                                    },
+                                    onBorrarTicket = { id ->
+                                        ticketViewModel.eliminarTicket(id)
+                                    },
+                                    onNuevoReporte = {
+                                        pantallaActual = Pantalla.FORMULARIO
+                                    },
+                                    onCerrarSesion = {
+                                        authViewModel.cerrarSesion()
+                                        pantallaActual = Pantalla.LOGIN
+                                    }
+                                )
+                            }
+
+                            Pantalla.FORMULARIO -> {
+                                PantallaFormulario(
+                                    cargando = ticketState.cargando,
+                                    onEnviarTicket = { titulo, ubicacion, descripcion ->
+                                        ticketViewModel.crearTicket(titulo, ubicacion, descripcion) {
+                                            pantallaActual = Pantalla.LISTA
+                                        }
+                                    },
+                                    onVolver = {
                                         pantallaActual = Pantalla.LISTA
                                     }
-                                },
-                                onVolverLogin = {
-                                    pantallaActual = Pantalla.LOGIN
-                                }
-                            )
+                                )
+                            }
                         }
 
-                        Pantalla.LISTA -> {
-                            PantallaListaTickets(
-                                tickets = listaTickets,
-                                nombreUsuario = nombreUsuario,
-                                rol = rolUsuario,
-                                onCambiarEstado = { id, nuevoEstado ->
-                                    coroutineScope.launch {
-                                        db.ticketDao().actualizarEstado(id, nuevoEstado)
-                                        cargarTickets()
-                                    }
-                                },
-                                onBorrarTicket = { id ->
-                                    coroutineScope.launch {
-                                        db.ticketDao().eliminar(id)
-                                        Toast.makeText(
-                                            this@MainActivity,
-                                            "Reporte eliminado",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        cargarTickets()
-                                    }
-                                },
-                                onNuevoReporte = {
-                                    pantallaActual = Pantalla.FORMULARIO
-                                },
-                                onCerrarSesion = {
-                                    pantallaActual = Pantalla.LOGIN
-                                }
-                            )
-                        }
-
-                        Pantalla.FORMULARIO -> {
-                            PantallaFormulario(
-                                onEnviarTicket = { titulo, ubicacion, descripcion ->
-                                    coroutineScope.launch {
-                                        val nuevoTicket = Ticket(
-                                            titulo = titulo,
-                                            ubicacion = ubicacion,
-                                            descripcion = descripcion
-                                        )
-                                        db.ticketDao().insertar(nuevoTicket)
-                                        Toast.makeText(
-                                            this@MainActivity,
-                                            "Reporte enviado con éxito",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        pantallaActual = Pantalla.LISTA
-                                    }
-                                },
-                                onVolver = {
-                                    pantallaActual = Pantalla.LISTA
-                                }
+                        if (authState.cargando || ticketState.cargando) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.align(Alignment.Center)
                             )
                         }
                     }
