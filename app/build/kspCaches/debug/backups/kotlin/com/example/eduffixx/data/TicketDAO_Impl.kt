@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.util.getColumnIndexOrThrow
 import androidx.room.util.performSuspending
 import androidx.sqlite.SQLiteStatement
+import com.example.eduffixx.`data`.model.Ticket
 import javax.`annotation`.processing.Generated
 import kotlin.Int
 import kotlin.String
@@ -49,7 +50,7 @@ public class TicketDAO_Impl(
   }
 
   public override suspend fun listar(): List<Ticket> {
-    val _sql: String = "SELECT * FROM tickets"
+    val _sql: String = "SELECT * FROM tickets ORDER BY id DESC"
     return performSuspending(__db, true, false) { _connection ->
       val _stmt: SQLiteStatement = _connection.prepare(_sql)
       try {
@@ -111,18 +112,6 @@ public class TicketDAO_Impl(
       try {
         var _argIndex: Int = 1
         _stmt.bindLong(_argIndex, id.toLong())
-        _stmt.step()
-      } finally {
-        _stmt.close()
-      }
-    }
-  }
-
-  public override suspend fun eliminarTodos() {
-    val _sql: String = "DELETE FROM tickets"
-    return performSuspending(__db, false, true) { _connection ->
-      val _stmt: SQLiteStatement = _connection.prepare(_sql)
-      try {
         _stmt.step()
       } finally {
         _stmt.close()

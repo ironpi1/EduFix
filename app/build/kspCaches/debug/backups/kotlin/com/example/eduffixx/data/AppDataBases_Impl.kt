@@ -36,7 +36,7 @@ public class AppDataBases_Impl : AppDataBases() {
   }
 
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(2, "75f5a336af1ca30acfecb944558a8bc2", "53f3af61f7db1656fbd43f6e2a44deef") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(1, "75f5a336af1ca30acfecb944558a8bc2", "53f3af61f7db1656fbd43f6e2a44deef") {
       public override fun createAllTables(connection: SQLiteConnection) {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `tickets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `titulo` TEXT NOT NULL, `ubicacion` TEXT NOT NULL, `descripcion` TEXT NOT NULL, `estado` TEXT NOT NULL, `imagenUri` TEXT)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `usuarios` (`rut` TEXT NOT NULL, `nombre` TEXT NOT NULL, `contrasena` TEXT NOT NULL, `rol` TEXT NOT NULL, PRIMARY KEY(`rut`))")
@@ -77,7 +77,7 @@ public class AppDataBases_Impl : AppDataBases() {
         val _existingTickets: TableInfo = read(connection, "tickets")
         if (!_infoTickets.equals(_existingTickets)) {
           return RoomOpenDelegate.ValidationResult(false, """
-              |tickets(com.example.eduffixx.data.Ticket).
+              |tickets(com.example.eduffixx.data.model.Ticket).
               | Expected:
               |""".trimMargin() + _infoTickets + """
               |
@@ -95,7 +95,7 @@ public class AppDataBases_Impl : AppDataBases() {
         val _existingUsuarios: TableInfo = read(connection, "usuarios")
         if (!_infoUsuarios.equals(_existingUsuarios)) {
           return RoomOpenDelegate.ValidationResult(false, """
-              |usuarios(com.example.eduffixx.data.Usuario).
+              |usuarios(com.example.eduffixx.data.model.Usuario).
               | Expected:
               |""".trimMargin() + _infoUsuarios + """
               |

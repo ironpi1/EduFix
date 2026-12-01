@@ -1,0 +1,42 @@
+package com.example.eduffixx.data.remote
+
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
+
+object RetrofitClient {
+
+    // IP del emulador Android para conectar al localhost de la máquina anfitriona
+    const val USUARIOS_BASE_URL = "http://10.0.2.2:8081/"
+    const val TICKETS_BASE_URL = "http://10.0.2.2:8082/"
+
+    private val loggingInterceptor = HttpLoggingInterceptor().apply {
+        level = HttpLoggingInterceptor.Level.BODY
+    }
+
+    private val okHttpClient = OkHttpClient.Builder()
+        .addInterceptor(loggingInterceptor)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .build()
+
+    fun createUsuarioApiService(baseUrl: String = USUARIOS_BASE_URL): UsuarioApiService {
+        return Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(UsuarioApiService::class.java)
+    }
+
+    fun createTicketApiService(baseUrl: String = TICKETS_BASE_URL): TicketApiService {
+        return Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(TicketApiService::class.java)
+    }
+}
