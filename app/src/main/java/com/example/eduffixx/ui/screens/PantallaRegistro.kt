@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaRegistro(
+    cargando: Boolean = false,
     onRegistrar: (nombre: String, rut: String, contrasena: String, rol: String) -> Unit,
     onVolverLogin: () -> Unit = {}
 ) {
@@ -61,7 +62,8 @@ fun PantallaRegistro(
                 label = { Text("Nombre Completo") },
                 placeholder = { Text("Ej: Juan Pérez") },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                enabled = !cargando
             )
 
             OutlinedTextField(
@@ -73,7 +75,8 @@ fun PantallaRegistro(
                 label = { Text("RUT / Identificador") },
                 placeholder = { Text("Ej: 12.345.678-9") },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                enabled = !cargando
             )
 
             OutlinedTextField(
@@ -86,7 +89,8 @@ fun PantallaRegistro(
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                enabled = !cargando
             )
 
             Text(
@@ -102,12 +106,14 @@ fun PantallaRegistro(
                 FilterChip(
                     selected = rolSeleccionado == "SOLICITANTE",
                     onClick = { rolSeleccionado = "SOLICITANTE" },
-                    label = { Text("Solicitante") }
+                    label = { Text("Solicitante") },
+                    enabled = !cargando
                 )
                 FilterChip(
                     selected = rolSeleccionado == "MANTENIMIENTO",
                     onClick = { rolSeleccionado = "MANTENIMIENTO" },
-                    label = { Text("Mantenimiento") }
+                    label = { Text("Mantenimiento") },
+                    enabled = !cargando
                 )
             }
 
@@ -129,13 +135,19 @@ fun PantallaRegistro(
                         onRegistrar(nombre.trim(), rut.trim(), contrasena.trim(), rolSeleccionado)
                     }
                 },
+                enabled = !cargando,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Registrarse")
+                if (cargando) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("Registrarse")
+                }
             }
 
             TextButton(
                 onClick = onVolverLogin,
+                enabled = !cargando,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("¿Ya tienes una cuenta? Iniciar Sesión")

@@ -1,0 +1,24 @@
+package com.example.eduffixx.data.remote
+
+import com.example.eduffixx.data.remote.dto.LoginRequest
+import com.example.eduffixx.data.remote.dto.UsuarioDto
+import retrofit2.Response
+import retrofit2.http.*
+
+interface UsuarioApiService {
+
+    @POST("api/usuarios/login")
+    suspend fun login(@Body request: LoginRequest): Response<UsuarioDto>
+
+    @POST("api/usuarios")
+    suspend fun registrar(@Body usuario: UsuarioDto): Response<UsuarioDto>
+
+    @GET("api/usuarios/{rut}")
+    suspend fun obtenerPorRut(@Path("rut") rut: String): Response<UsuarioDto>
+
+    @PUT("api/usuarios/{rut}")
+    suspend fun actualizarPerfil(@Path("rut") rut: String, @Body usuario: UsuarioDto): Response<UsuarioDto>
+
+    @DELETE("api/usuarios/{rut}")
+    suspend fun eliminarPerfil(@Path("rut") rut: String): Response<Unit>
+}

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaFormulario(
+    cargando: Boolean = false,
     onEnviarTicket: (titulo: String, ubicacion: String, descripcion: String) -> Unit,
     onVolver: () -> Unit = {}
 ) {
@@ -26,7 +27,7 @@ fun PantallaFormulario(
                 title = { Text("Reportar Incidencia") },
                 navigationIcon = {
                     TextButton(onClick = onVolver) {
-                        Text("Cerrar sesión")
+                        Text("Volver")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -66,7 +67,8 @@ fun PantallaFormulario(
                 label = { Text("Título del problema") },
                 placeholder = { Text("Ej: Silla rota, Ventana quebrada") },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                enabled = !cargando
             )
 
             OutlinedTextField(
@@ -78,7 +80,8 @@ fun PantallaFormulario(
                 label = { Text("Ubicación en el colegio") },
                 placeholder = { Text("Ej: Sala 4B, Patio principal, Baños 1er piso") },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                enabled = !cargando
             )
 
             OutlinedTextField(
@@ -91,7 +94,8 @@ fun PantallaFormulario(
                 placeholder = { Text("Describe en detalle la deficiencia o daño observado...") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 4,
-                maxLines = 6
+                maxLines = 6,
+                enabled = !cargando
             )
 
             if (errorMensaje.isNotEmpty()) {
@@ -112,9 +116,14 @@ fun PantallaFormulario(
                         onEnviarTicket(titulo.trim(), ubicacion.trim(), descripcion.trim())
                     }
                 },
+                enabled = !cargando,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Enviar Reporte")
+                if (cargando) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("Enviar Reporte")
+                }
             }
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.sp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaLogin(
+    cargando: Boolean = false,
     onIngresar: (rut: String, contrasena: String) -> Unit,
     onIrARegistro: () -> Unit = {}
 ) {
@@ -53,7 +54,8 @@ fun PantallaLogin(
                 label = { Text("RUT o Identificador") },
                 placeholder = { Text("Ej: 12.345.678-9") },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                enabled = !cargando
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -68,7 +70,8 @@ fun PantallaLogin(
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                enabled = !cargando
             )
 
             if (errorMensaje.isNotEmpty()) {
@@ -90,15 +93,21 @@ fun PantallaLogin(
                         onIngresar(rut.trim(), contrasena.trim())
                     }
                 },
+                enabled = !cargando,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Iniciar Sesión")
+                if (cargando) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("Iniciar Sesión")
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             TextButton(
                 onClick = onIrARegistro,
+                enabled = !cargando,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("¿No tienes una cuenta? Regístrate aquí")
