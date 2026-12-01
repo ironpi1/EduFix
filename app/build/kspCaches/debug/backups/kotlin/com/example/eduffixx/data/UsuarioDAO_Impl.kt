@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.util.getColumnIndexOrThrow
 import androidx.room.util.performSuspending
 import androidx.sqlite.SQLiteStatement
+import com.example.eduffixx.`data`.model.Usuario
 import javax.`annotation`.processing.Generated
 import kotlin.Int
 import kotlin.String
@@ -24,7 +25,7 @@ public class UsuarioDAO_Impl(
   init {
     this.__db = __db
     this.__insertAdapterOfUsuario = object : EntityInsertAdapter<Usuario>() {
-      protected override fun createQuery(): String = "INSERT OR REPLACE INTO `usuarios` (`rut`,`nombre`,`contrasena`,`rol`) VALUES (?,?,?,?)"
+      protected override fun createQuery(): String = "INSERT OR ABORT INTO `usuarios` (`rut`,`nombre`,`contrasena`,`rol`) VALUES (?,?,?,?)"
 
       protected override fun bind(statement: SQLiteStatement, entity: Usuario) {
         statement.bindText(1, entity.rut)

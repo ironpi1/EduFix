@@ -12,8 +12,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.room.Room
 import com.example.eduffixx.data.AppDataBases
-import com.example.eduffixx.data.Ticket
-import com.example.eduffixx.data.Usuario
+import com.example.eduffixx.data.model.Ticket
+import com.example.eduffixx.data.model.Usuario
+import com.example.eduffixx.ui.screens.PantallaFormulario
+import com.example.eduffixx.ui.screens.PantallaListaTickets
+import com.example.eduffixx.ui.screens.PantallaLogin
+import com.example.eduffixx.ui.screens.PantallaRegistro
 import com.example.eduffixx.ui.theme.EduFfixXTheme
 import kotlinx.coroutines.launch
 
