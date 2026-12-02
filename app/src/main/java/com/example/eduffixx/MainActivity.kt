@@ -143,6 +143,8 @@ class MainActivity : ComponentActivity() {
                                         cargando = ticketState.cargando,
                                         nombreUsuario = usuario?.nombre ?: "Invitado",
                                         rol = usuario?.rol ?: "SOLICITANTE",
+                                        temperatura = ticketState.temperaturaSanBernardo,
+                                        condicionClima = ticketState.condicionClima,
                                         onCambiarEstado = { id, nuevoEstado ->
                                             ticketViewModel.cambiarEstadoTicket(id, nuevoEstado)
                                         },
@@ -165,8 +167,8 @@ class MainActivity : ComponentActivity() {
                                 Pantalla.FORMULARIO -> {
                                     PantallaFormulario(
                                         cargando = ticketState.cargando,
-                                        onEnviarTicket = { titulo, ubicacion, descripcion ->
-                                            ticketViewModel.crearTicket(titulo, ubicacion, descripcion) {
+                                        onEnviarTicket = { titulo, ubicacion, descripcion, imagenUri ->
+                                            ticketViewModel.crearTicket(titulo, ubicacion, descripcion, imagenUri) {
                                                 pantallaActual = Pantalla.LISTA
                                             }
                                         },

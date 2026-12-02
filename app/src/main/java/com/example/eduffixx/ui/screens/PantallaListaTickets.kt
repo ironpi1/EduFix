@@ -17,9 +17,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.example.eduffixx.data.model.Ticket
+import coil.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,6 +31,8 @@ fun PantallaListaTickets(
     cargando: Boolean = false,
     nombreUsuario: String,
     rol: String,
+    temperatura: String? = null,
+    condicionClima: String? = null,
     onCambiarEstado: (id: Int, nuevoEstado: String) -> Unit = { _, _ -> },
     onBorrarTicket: (id: Int) -> Unit = {},
     onNuevoReporte: () -> Unit = {},
@@ -85,6 +90,37 @@ fun PantallaListaTickets(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Text("Editar Perfil", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+
+            if (temperatura != null && condicionClima != null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "Clima en San Bernardo",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Text(
+                                text = condicionClima,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Text(
+                            text = temperatura,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
 
@@ -198,6 +234,17 @@ fun CardTicket(
                         text = ticket.descripcion,
                         style = MaterialTheme.typography.bodySmall
                     )
+                    if (!ticket.imagenUri.isNullOrBlank()) {
+                        AsyncImage(
+                            model = ticket.imagenUri,
+                            contentDescription = "Foto del problema",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(160.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
 
                     if (esMantenimiento) {
                         Spacer(modifier = Modifier.height(4.dp))
