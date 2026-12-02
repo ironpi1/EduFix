@@ -57,10 +57,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     // Room (local)
-    implementation("androidx.room:room-runtime:2.8.5")
-    implementation("androidx.room:room-ktx:2.8.5")
-    implementation(libs.androidx.room.common)
-    ksp("androidx.room:room-compiler:2.8.5")
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 
     // Unit Testing
     testImplementation(libs.junit)

@@ -1,0 +1,102 @@
+package com.example.eduffixx.viewmodel
+
+import com.example.eduffixx.data.model.Usuario
+import com.example.eduffixx.data.repository.Resultado
+import com.example.eduffixx.data.repository.UsuarioRepository
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AuthViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+    private lateinit var usuarioRepository: UsuarioRepository
+    private lateinit var viewModel: AuthViewModel
+
+    private val usuarioEjemplo = Usuario("12.345.678-9", "Juan Pérez", "123456", "SOLICITANTE")
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        usuarioRepository = mockk()
+        viewModel = AuthViewModel(usuarioRepository)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `login con campos vacios establece mensajeError`() {
+        viewModel.login("", "")
+
+        assertEquals("Ingresa tu RUT y contraseña.", viewModel.uiState.value.mensajeError)
+    }
+
+    @Test
+    fun `login exitoso actualiza usuarioLogueado y llama onExito`() = runTest {
+        coEvery { usuarioRepository.login("12.345.678-9", "123456") } returns Resultado.Exito(usuarioEjemplo)
+
+        var exitoLlamado = false
+        viewModel.login("12.345.678-9", "123456") { exitoLlamado = true }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(usuarioEjemplo, viewModel.uiState.value.usuarioLogueado)
+        assertTrue(exitoLlamado)
+        assertFalse(viewModel.uiState.value.cargando)
+    }
+
+    @Test
+    fun `login con error de credenciales establece mensajeError`() = runTest {
+        coEvery { usuarioRepository.login(any(), any()) } returns Resultado.Error("RUT o contraseña incorrectos")
+
+        viewModel.login("12.345.678-9", "incorrecta")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("RUT o contraseña incorrectos", viewModel.uiState.value.mensajeError)
+        assertNull(viewModel.uiState.value.usuarioLogueado)
+    }
+
+    @Test
+    fun `registrar exitoso asigna usuario y notifica exito`() = runTest {
+        coEvery { usuarioRepository.registrar(any()) } returns Resultado.Exito(usuarioEjemplo)
+
+        var exitoLlamado = false
+        viewModel.registrar("Juan Pérez", "12.345.678-9", "123456", "SOLICITANTE") { exitoLlamado = true }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(usuarioEjemplo, viewModel.uiState.value.usuarioLogueado)
+        assertTrue(exitoLlamado)
+    }
+
+    @Test
+    fun `cerrarSesion reinicia el estado`() = runTest {
+        coEvery { usuarioRepository.login(any(), any()) } returns Resultado.Exito(usuarioEjemplo)
+        viewModel.login("12.345.678-9", "123456")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.cerrarSesion()
+
+        assertNull(viewModel.uiState.value.usuarioLogueado)
+    }
+
+    @Test
+    fun `limpiarMensajes elimina mensajeError y mensajeExito`() {
+        viewModel.login("", "")
+        viewModel.limpiarMensajes()
+
+        assertNull(viewModel.uiState.value.mensajeError)
+        assertNull(viewModel.uiState.value.mensajeExito)
+    }
+}
