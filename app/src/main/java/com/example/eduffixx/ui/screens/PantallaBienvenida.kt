@@ -33,7 +33,7 @@ fun PantallaBienvenida(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.primary
                 ),
-                title = { Text("EduFix - Escuela Escritora Marcela Paz") }
+                title = { Text("EduFix - Escuela Básica Escritora Marcela Paz") }
             )
         }
     ) { innerPadding ->
@@ -73,7 +73,7 @@ fun PantallaBienvenida(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Plataforma oficial del Colegio San Bernardo para la gestión, reporte y seguimiento de incidencias e infraestructura.",
+                            text = "Plataforma oficial de la Escuela Básica Escritora Marcela Paz para la gestión, reporte y seguimiento de incidencias e infraestructura.",
                             fontSize = 15.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center

@@ -29,7 +29,7 @@ fun PantallaListaTickets(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Escuela Escritora Marcela Paz - Reportes") },
+                title = { Text("Escuela Básica Escritora Marcela Paz - Reportes") },
                 actions = {
                     TextButton(onClick = onIrAEditarPerfil) {
                         Text("Perfil")

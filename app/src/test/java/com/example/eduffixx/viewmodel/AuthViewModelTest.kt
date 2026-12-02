@@ -4,6 +4,7 @@ import com.example.eduffixx.data.model.Usuario
 import com.example.eduffixx.data.repository.Resultado
 import com.example.eduffixx.data.repository.UsuarioRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,6 +39,15 @@ class AuthViewModelTest {
     }
 
     @Test
+    fun `estado inicial de AuthViewModel no tiene usuario logueado`() {
+        val state = viewModel.uiState.value
+        assertNull(state.usuarioLogueado)
+        assertFalse(state.cargando)
+        assertNull(state.mensajeError)
+        assertNull(state.mensajeExito)
+    }
+
+    @Test
     fun `login con campos vacios establece mensajeError`() {
         viewModel.login("", "", hayInternet = true)
 
@@ -45,7 +55,7 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `login exitoso actualiza usuarioLogueado y llama onExito`() = runTest {
+    fun `login exitoso actualiza usuarioLogueado y llama callback onExito`() = runTest {
         coEvery { usuarioRepository.login("12.345.678-9", "123456", true) } returns Resultado.Exito(usuarioEjemplo)
 
         var exitoLlamado = false
@@ -69,6 +79,13 @@ class AuthViewModelTest {
     }
 
     @Test
+    fun `registrar con campos vacios establece mensajeError`() {
+        viewModel.registrar("", "", "", "", hayInternet = true)
+
+        assertEquals("Por favor, completa todos los campos para registrarte.", viewModel.uiState.value.mensajeError)
+    }
+
+    @Test
     fun `registrar exitoso asigna usuario y notifica exito`() = runTest {
         coEvery { usuarioRepository.registrar(any(), true) } returns Resultado.Exito(usuarioEjemplo)
 
@@ -81,7 +98,24 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `cerrarSesion reinicia el estado`() = runTest {
+    fun `actualizarPerfil exitoso modifica los datos del usuario logueado`() = runTest {
+        coEvery { usuarioRepository.login(any(), any(), any()) } returns Resultado.Exito(usuarioEjemplo)
+        viewModel.login("12.345.678-9", "123456", hayInternet = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val usuarioActualizado = usuarioEjemplo.copy(nombre = "Juan Carlos")
+        coEvery { usuarioRepository.actualizarPerfil("12.345.678-9", any()) } returns Resultado.Exito(usuarioActualizado)
+
+        var exitoLlamado = false
+        viewModel.actualizarPerfil("Juan Carlos", "123456") { exitoLlamado = true }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Juan Carlos", viewModel.uiState.value.usuarioLogueado?.nombre)
+        assertTrue(exitoLlamado)
+    }
+
+    @Test
+    fun `cerrarSesion limpia el usuario y resetea uiState`() = runTest {
         coEvery { usuarioRepository.login(any(), any(), any()) } returns Resultado.Exito(usuarioEjemplo)
         viewModel.login("12.345.678-9", "123456", hayInternet = true)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -90,6 +124,7 @@ class AuthViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertNull(viewModel.uiState.value.usuarioLogueado)
+        coVerify { usuarioRepository.cerrarSesion() }
     }
 
     @Test
