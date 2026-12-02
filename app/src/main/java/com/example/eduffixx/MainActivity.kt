@@ -5,6 +5,10 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -13,25 +17,26 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.eduffixx.data.local.AppDatabase
 import com.example.eduffixx.data.repository.ClimaRepository
 import com.example.eduffixx.data.repository.TicketRepository
 import com.example.eduffixx.data.repository.UsuarioRepository
-import com.example.eduffixx.ui.screens.PantallaFormulario
-import com.example.eduffixx.ui.screens.PantallaListaTickets
-import com.example.eduffixx.ui.screens.PantallaLogin
-import com.example.eduffixx.ui.screens.PantallaRegistro
+import com.example.eduffixx.ui.screens.*
 import com.example.eduffixx.ui.theme.EduFfixXTheme
 import com.example.eduffixx.util.NetworkObserver
+import com.example.eduffixx.viewmodel.AppViewModelFactory
 import com.example.eduffixx.viewmodel.AuthViewModel
 import com.example.eduffixx.viewmodel.ClimaViewModel
 import com.example.eduffixx.viewmodel.TicketViewModel
 
 enum class Pantalla {
+    BIENVENIDA,
     LOGIN,
     REGISTRO,
     LISTA,
-    FORMULARIO
+    FORMULARIO,
+    EDITAR_PERFIL
 }
 
 class MainActivity : ComponentActivity() {
@@ -46,9 +51,7 @@ class MainActivity : ComponentActivity() {
         val ticketRepository = TicketRepository(appDatabase.ticketLocalDao())
         val climaRepository = ClimaRepository()
 
-        val authViewModel = AuthViewModel(usuarioRepository)
-        val ticketViewModel = TicketViewModel(ticketRepository)
-        val climaViewModel = ClimaViewModel(climaRepository)
+        val factory = AppViewModelFactory(usuarioRepository, ticketRepository, climaRepository)
 
         enableEdgeToEdge()
         setContent {
@@ -57,13 +60,17 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
+                    val authViewModel: AuthViewModel = viewModel(factory = factory)
+                    val ticketViewModel: TicketViewModel = viewModel(factory = factory)
+                    val climaViewModel: ClimaViewModel = viewModel(factory = factory)
+
                     val authState by authViewModel.uiState.collectAsState()
                     val ticketState by ticketViewModel.uiState.collectAsState()
                     val climaState by climaViewModel.uiState.collectAsState()
 
                     val hayInternet by networkObserver.observe().collectAsState(initial = networkObserver.hayInternetActual())
 
-                    var pantallaActual by remember { mutableStateOf(Pantalla.LOGIN) }
+                    var pantallaActual by remember { mutableStateOf(Pantalla.BIENVENIDA) }
 
                     // Sincronizar automáticamente cuando cambia la conectividad
                     LaunchedEffect(hayInternet) {
@@ -97,72 +104,106 @@ class MainActivity : ComponentActivity() {
                     }
 
                     Box(modifier = Modifier.fillMaxSize()) {
-                        when (pantallaActual) {
-                            Pantalla.LOGIN -> {
-                                PantallaLogin(
-                                    cargando = authState.cargando,
-                                    onIngresar = { rut, contrasena ->
-                                        authViewModel.login(rut, contrasena, hayInternet) {
+                        AnimatedContent(
+                            targetState = pantallaActual,
+                            transitionSpec = { fadeIn() togetherWith fadeOut() },
+                            label = "TransiciónPantalla"
+                        ) { pantalla ->
+                            when (pantalla) {
+                                Pantalla.BIENVENIDA -> {
+                                    PantallaBienvenida(
+                                        onIrALogin = { pantallaActual = Pantalla.LOGIN },
+                                        onIrARegistro = { pantallaActual = Pantalla.REGISTRO }
+                                    )
+                                }
+
+                                Pantalla.LOGIN -> {
+                                    PantallaLogin(
+                                        cargando = authState.cargando,
+                                        onIngresar = { rut, contrasena ->
+                                            authViewModel.login(rut, contrasena, hayInternet) {
+                                                pantallaActual = Pantalla.LISTA
+                                            }
+                                        },
+                                        onIrARegistro = {
+                                            pantallaActual = Pantalla.REGISTRO
+                                        }
+                                    )
+                                }
+
+                                Pantalla.REGISTRO -> {
+                                    PantallaRegistro(
+                                        cargando = authState.cargando,
+                                        onRegistrar = { nombre, rut, contrasena, rol ->
+                                            authViewModel.registrar(nombre, rut, contrasena, rol, hayInternet) {
+                                                pantallaActual = Pantalla.LISTA
+                                            }
+                                        },
+                                        onVolverLogin = {
+                                            pantallaActual = Pantalla.LOGIN
+                                        }
+                                    )
+                                }
+
+                                Pantalla.LISTA -> {
+                                    val usuario = authState.usuarioLogueado
+                                    PantallaListaTickets(
+                                        tickets = ticketState.tickets,
+                                        cargando = ticketState.cargando,
+                                        hayConexion = hayInternet,
+                                        temperaturaSanBernardo = climaState.clima?.temperature,
+                                        nombreUsuario = usuario?.nombre ?: "Invitado",
+                                        rol = usuario?.rol ?: "SOLICITANTE",
+                                        onCambiarEstado = { id, nuevoEstado ->
+                                            ticketViewModel.cambiarEstadoTicket(id, nuevoEstado, hayInternet)
+                                        },
+                                        onBorrarTicket = { id ->
+                                            ticketViewModel.eliminarTicket(id, hayInternet)
+                                        },
+                                        onNuevoReporte = {
+                                            pantallaActual = Pantalla.FORMULARIO
+                                        },
+                                        onIrAEditarPerfil = {
+                                            pantallaActual = Pantalla.EDITAR_PERFIL
+                                        },
+                                        onCerrarSesion = {
+                                            authViewModel.cerrarSesion()
+                                            pantallaActual = Pantalla.LOGIN
+                                        }
+                                    )
+                                }
+
+                                Pantalla.FORMULARIO -> {
+                                    PantallaFormulario(
+                                        cargando = ticketState.cargando,
+                                        onEnviarTicket = { titulo, ubicacion, descripcion, imagenUri ->
+                                            ticketViewModel.crearTicket(titulo, ubicacion, descripcion, imagenUri, hayInternet) {
+                                                pantallaActual = Pantalla.LISTA
+                                            }
+                                        },
+                                        onVolver = {
                                             pantallaActual = Pantalla.LISTA
                                         }
-                                    },
-                                    onIrARegistro = {
-                                        pantallaActual = Pantalla.REGISTRO
-                                    }
-                                )
-                            }
+                                    )
+                                }
 
-                            Pantalla.REGISTRO -> {
-                                PantallaRegistro(
-                                    cargando = authState.cargando,
-                                    onRegistrar = { nombre, rut, contrasena, rol ->
-                                        authViewModel.registrar(nombre, rut, contrasena, rol, hayInternet) {
+                                Pantalla.EDITAR_PERFIL -> {
+                                    val usuario = authState.usuarioLogueado
+                                    PantallaEditarPerfil(
+                                        rutUsuario = usuario?.rut ?: "",
+                                        nombreActual = usuario?.nombre ?: "",
+                                        rolUsuario = usuario?.rol ?: "",
+                                        cargando = authState.cargando,
+                                        onGuardarCambios = { nuevoNombre, nuevaContrasena ->
+                                            authViewModel.actualizarPerfil(nuevoNombre, nuevaContrasena) {
+                                                pantallaActual = Pantalla.LISTA
+                                            }
+                                        },
+                                        onVolver = {
                                             pantallaActual = Pantalla.LISTA
                                         }
-                                    },
-                                    onVolverLogin = {
-                                        pantallaActual = Pantalla.LOGIN
-                                    }
-                                )
-                            }
-
-                            Pantalla.LISTA -> {
-                                val usuario = authState.usuarioLogueado
-                                PantallaListaTickets(
-                                    tickets = ticketState.tickets,
-                                    cargando = ticketState.cargando,
-                                    hayConexion = hayInternet,
-                                    temperaturaSanBernardo = climaState.clima?.temperature,
-                                    nombreUsuario = usuario?.nombre ?: "Invitado",
-                                    rol = usuario?.rol ?: "SOLICITANTE",
-                                    onCambiarEstado = { id, nuevoEstado ->
-                                        ticketViewModel.cambiarEstadoTicket(id, nuevoEstado, hayInternet)
-                                    },
-                                    onBorrarTicket = { id ->
-                                        ticketViewModel.eliminarTicket(id, hayInternet)
-                                    },
-                                    onNuevoReporte = {
-                                        pantallaActual = Pantalla.FORMULARIO
-                                    },
-                                    onCerrarSesion = {
-                                        authViewModel.cerrarSesion()
-                                        pantallaActual = Pantalla.LOGIN
-                                    }
-                                )
-                            }
-
-                            Pantalla.FORMULARIO -> {
-                                PantallaFormulario(
-                                    cargando = ticketState.cargando,
-                                    onEnviarTicket = { titulo, ubicacion, descripcion, imagenUri ->
-                                        ticketViewModel.crearTicket(titulo, ubicacion, descripcion, imagenUri, hayInternet) {
-                                            pantallaActual = Pantalla.LISTA
-                                        }
-                                    },
-                                    onVolver = {
-                                        pantallaActual = Pantalla.LISTA
-                                    }
-                                )
+                                    )
+                                }
                             }
                         }
 

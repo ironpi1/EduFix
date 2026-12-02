@@ -79,6 +79,29 @@ class UsuarioRepository(
         }
     }
 
+    suspend fun actualizarPerfil(rut: String, usuario: Usuario): Resultado<Usuario> {
+        return try {
+            val response = apiService.actualizarPerfil(rut, usuario.toDto())
+            if (response.isSuccessful && response.body() != null) {
+                val actualizado = response.body()!!.toDomain()
+                usuarioLocalDao.guardarUsuario(
+                    UsuarioLocal(
+                        rut = actualizado.rut,
+                        nombre = actualizado.nombre,
+                        contrasena = actualizado.contrasena,
+                        rol = actualizado.rol,
+                        esSesionActiva = true
+                    )
+                )
+                Resultado.Exito(actualizado)
+            } else {
+                Resultado.Error("Error al actualizar perfil (${response.code()})", response.code())
+            }
+        } catch (e: Exception) {
+            Resultado.Error(e.localizedMessage ?: "Error de conexión con el servidor")
+        }
+    }
+
     suspend fun obtenerSesionGuardada(): Usuario? {
         return usuarioLocalDao.obtenerSesionActiva()?.toDomain()
     }
