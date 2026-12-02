@@ -6,5 +6,7 @@ data class TicketUiState(
     val tickets: List<Ticket> = emptyList(),
     val cargando: Boolean = false,
     val mensajeError: String? = null,
-    val mensajeExito: String? = null
+    val mensajeExito: String? = null,
+    val temperaturaSanBernardo: String? = null,
+    val condicionClima: String? = null
 )
