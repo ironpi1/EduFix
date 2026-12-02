@@ -33,7 +33,7 @@ fun PantallaBienvenida(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.primary
                 ),
-                title = { Text("EduFix - Colegio San Bernardo") }
+                title = { Text("EduFix - Escuela Escritora Marcela Paz") }
             )
         }
     ) { innerPadding ->

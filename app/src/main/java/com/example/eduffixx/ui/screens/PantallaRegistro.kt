@@ -41,7 +41,7 @@ fun PantallaRegistro(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.primary
                 ),
-                title = { Text("Registro - Colegio San Bernardo") }
+                title = { Text("Registro - Escuela Escritora Marcela Paz") }
             )
         }
     ) { innerPadding ->

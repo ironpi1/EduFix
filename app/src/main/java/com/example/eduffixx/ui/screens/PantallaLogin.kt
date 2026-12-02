@@ -34,7 +34,7 @@ fun PantallaLogin(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.primary
                 ),
-                title = { Text("Colegio San Bernardo") }
+                title = { Text("Escuela Escritora Marcela Paz") }
             )
         }
     ) { innerPadding ->
