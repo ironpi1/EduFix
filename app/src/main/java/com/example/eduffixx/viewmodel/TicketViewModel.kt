@@ -3,8 +3,6 @@ package com.example.eduffixx.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.eduffixx.data.model.Ticket
-import com.example.eduffixx.data.repository.ClimaRepository
-import com.example.eduffixx.data.repository.Resultado
 import com.example.eduffixx.data.repository.TicketRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,66 +10,45 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class TicketUiState(
+    val tickets: List<Ticket> = emptyList(),
+    val cargando: Boolean = false,
+    val hayConexion: Boolean = true,
+    val mensajeError: String? = null,
+    val mensajeExito: String? = null
+)
+
 class TicketViewModel(
-    private val ticketRepository: TicketRepository = TicketRepository(),
-    private val climaRepository: ClimaRepository = ClimaRepository()
+    private val ticketRepository: TicketRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TicketUiState())
     val uiState: StateFlow<TicketUiState> = _uiState.asStateFlow()
 
-    fun cargarTickets() {
-        cargarClimaExterno()
+    init {
+        // Observa la lista de Room en tiempo real
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, mensajeError = null) }
-            when (val resultado = ticketRepository.obtenerTickets()) {
-                is Resultado.Exito -> {
-                    _uiState.update {
-                        it.copy(
-                            cargando = false,
-                            tickets = resultado.datos
-                        )
-                    }
-                }
-                is Resultado.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            cargando = false,
-                            mensajeError = resultado.mensaje
-                        )
-                    }
-                }
-                is Resultado.Cargando -> {}
+            ticketRepository.ticketsFlow.collect { listaLocales ->
+                _uiState.update { it.copy(tickets = listaLocales) }
             }
         }
     }
 
-    fun cargarClimaExterno() {
+    fun actualizarConexionYRefrescar(hayInternet: Boolean) {
+        _uiState.update { it.copy(hayConexion = hayInternet) }
         viewModelScope.launch {
-            when (val res = climaRepository.obtenerClimaActual()) {
-                is Resultado.Exito -> {
-                    val temp = "${res.datos.temperature}°C"
-                    val desc = when (res.datos.weathercode) {
-                        0 -> "Despejado"
-                        in 1..3 -> "Parcialmente nublado"
-                        in 45..48 -> "Neblina"
-                        in 51..67 -> "Lluvia"
-                        in 80..82 -> "Chubascos"
-                        else -> "Nublado"
-                    }
-                    _uiState.update {
-                        it.copy(
-                            temperaturaSanBernardo = temp,
-                            condicionClima = "$desc • Viento ${res.datos.windspeed} km/h"
-                        )
-                    }
-                }
-                else -> {}
-            }
+            ticketRepository.sincronizarConServidor(hayInternet)
         }
     }
 
-    fun crearTicket(titulo: String, ubicacion: String, descripcion: String,imagenUri: String? = null, onExito: () -> Unit = {}) {
+    fun crearTicket(
+        titulo: String,
+        ubicacion: String,
+        descripcion: String,
+        imagenUri: String?,
+        hayInternet: Boolean,
+        onExito: () -> Unit = {}
+    ) {
         if (titulo.isBlank() || ubicacion.isBlank() || descripcion.isBlank()) {
             _uiState.update { it.copy(mensajeError = "Por favor, completa todos los campos.") }
             return
@@ -85,53 +62,27 @@ class TicketViewModel(
                 descripcion = descripcion,
                 imagenUri = imagenUri
             )
-            when (val resultado = ticketRepository.crearTicket(nuevoTicket)) {
-                is Resultado.Exito -> {
-                    _uiState.update {
-                        it.copy(
-                            cargando = false,
-                            mensajeExito = "Reporte enviado con éxito"
-                        )
-                    }
-                    cargarTickets()
-                    onExito()
-                }
-                is Resultado.Error -> {
-                    _uiState.update { it.copy(cargando = false, mensajeError = resultado.mensaje) }
-                }
-                is Resultado.Cargando -> {}
+            ticketRepository.crearTicket(nuevoTicket, hayInternet)
+            _uiState.update {
+                it.copy(
+                    cargando = false,
+                    mensajeExito = if (hayInternet) "Reporte enviado con éxito" else "Reporte guardado localmente (se sincronizará al conectar)"
+                )
             }
+            onExito()
         }
     }
 
-    fun cambiarEstadoTicket(id: Int, nuevoEstado: String) {
+    fun cambiarEstadoTicket(id: Int, nuevoEstado: String, hayInternet: Boolean) {
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, mensajeError = null) }
-            when (val resultado = ticketRepository.cambiarEstadoTicket(id, nuevoEstado)) {
-                is Resultado.Exito -> {
-                    cargarTickets()
-                }
-                is Resultado.Error -> {
-                    _uiState.update { it.copy(cargando = false, mensajeError = resultado.mensaje) }
-                }
-                is Resultado.Cargando -> {}
-            }
+            ticketRepository.cambiarEstadoTicket(id, nuevoEstado, hayInternet)
         }
     }
 
-    fun eliminarTicket(id: Int) {
+    fun eliminarTicket(id: Int, hayInternet: Boolean) {
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, mensajeError = null) }
-            when (val resultado = ticketRepository.eliminarTicket(id)) {
-                is Resultado.Exito -> {
-                    _uiState.update { it.copy(mensajeExito = "Reporte eliminado") }
-                    cargarTickets()
-                }
-                is Resultado.Error -> {
-                    _uiState.update { it.copy(cargando = false, mensajeError = resultado.mensaje) }
-                }
-                is Resultado.Cargando -> {}
-            }
+            ticketRepository.eliminarTicket(id, hayInternet)
+            _uiState.update { it.copy(mensajeExito = "Reporte eliminado") }
         }
     }
 

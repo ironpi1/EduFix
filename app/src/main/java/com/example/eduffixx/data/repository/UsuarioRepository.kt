@@ -1,5 +1,7 @@
 package com.example.eduffixx.data.repository
 
+import com.example.eduffixx.data.local.dao.UsuarioLocalDao
+import com.example.eduffixx.data.local.entity.UsuarioLocal
 import com.example.eduffixx.data.model.Usuario
 import com.example.eduffixx.data.remote.RetrofitClient
 import com.example.eduffixx.data.remote.UsuarioApiService
@@ -7,27 +9,68 @@ import com.example.eduffixx.data.remote.dto.LoginRequest
 import com.example.eduffixx.data.remote.dto.toDto
 
 class UsuarioRepository(
+    private val usuarioLocalDao: UsuarioLocalDao,
     private val apiService: UsuarioApiService = RetrofitClient.createUsuarioApiService()
 ) {
 
-    suspend fun login(rut: String, contrasena: String): Resultado<Usuario> {
-        return try {
-            val response = apiService.login(LoginRequest(rut, contrasena))
-            if (response.isSuccessful && response.body() != null) {
-                Resultado.Exito(response.body()!!.toDomain())
-            } else {
-                Resultado.Error("Error al iniciar sesión (${response.code()})", response.code())
+    suspend fun login(rut: String, contrasena: String, hayInternet: Boolean): Resultado<Usuario> {
+        if (hayInternet) {
+            try {
+                val response = apiService.login(LoginRequest(rut, contrasena))
+                if (response.isSuccessful && response.body() != null) {
+                    val usuarioDomain = response.body()!!.toDomain()
+                    // Guardar cache local en Room para login offline posterior
+                    usuarioLocalDao.cerrarTodasLasSesiones()
+                    usuarioLocalDao.guardarUsuario(
+                        UsuarioLocal(
+                            rut = usuarioDomain.rut,
+                            nombre = usuarioDomain.nombre,
+                            contrasena = usuarioDomain.contrasena,
+                            rol = usuarioDomain.rol,
+                            esSesionActiva = true
+                        )
+                    )
+                    return Resultado.Exito(usuarioDomain)
+                }
+            } catch (e: Exception) {
+                // Si falla la red, intentar login offline como fallback
             }
-        } catch (e: Exception) {
-            Resultado.Error(e.localizedMessage ?: "Error de conexión con el servidor")
+        }
+
+        // Login Offline contra cache de Room
+        val usuarioCache = usuarioLocalDao.buscarPorRutYContrasena(rut, contrasena)
+        return if (usuarioCache != null) {
+            usuarioLocalDao.cerrarTodasLasSesiones()
+            usuarioLocalDao.activarSesion(rut)
+            Resultado.Exito(usuarioCache.toDomain())
+        } else {
+            Resultado.Error(
+                if (hayInternet) "RUT o contraseña incorrectos"
+                else "Sin conexión: Solo usuarios que hayan iniciado sesión previamente en este dispositivo pueden ingresar offline."
+            )
         }
     }
 
-    suspend fun registrar(usuario: Usuario): Resultado<Usuario> {
+    suspend fun registrar(usuario: Usuario, hayInternet: Boolean): Resultado<Usuario> {
+        if (!hayInternet) {
+            return Resultado.Error("Se requiere conexión a Internet para registrar una nueva cuenta.")
+        }
+
         return try {
             val response = apiService.registrar(usuario.toDto())
             if (response.isSuccessful && response.body() != null) {
-                Resultado.Exito(response.body()!!.toDomain())
+                val usuarioRegistrado = response.body()!!.toDomain()
+                usuarioLocalDao.cerrarTodasLasSesiones()
+                usuarioLocalDao.guardarUsuario(
+                    UsuarioLocal(
+                        rut = usuarioRegistrado.rut,
+                        nombre = usuarioRegistrado.nombre,
+                        contrasena = usuarioRegistrado.contrasena,
+                        rol = usuarioRegistrado.rol,
+                        esSesionActiva = true
+                    )
+                )
+                Resultado.Exito(usuarioRegistrado)
             } else {
                 Resultado.Error("Error al registrar usuario (${response.code()})", response.code())
             }
@@ -36,42 +79,11 @@ class UsuarioRepository(
         }
     }
 
-    suspend fun obtenerPorRut(rut: String): Resultado<Usuario> {
-        return try {
-            val response = apiService.obtenerPorRut(rut)
-            if (response.isSuccessful && response.body() != null) {
-                Resultado.Exito(response.body()!!.toDomain())
-            } else {
-                Resultado.Error("Usuario no encontrado (${response.code()})", response.code())
-            }
-        } catch (e: Exception) {
-            Resultado.Error(e.localizedMessage ?: "Error de conexión con el servidor")
-        }
+    suspend fun obtenerSesionGuardada(): Usuario? {
+        return usuarioLocalDao.obtenerSesionActiva()?.toDomain()
     }
 
-    suspend fun actualizarPerfil(rut: String, usuario: Usuario): Resultado<Usuario> {
-        return try {
-            val response = apiService.actualizarPerfil(rut, usuario.toDto())
-            if (response.isSuccessful && response.body() != null) {
-                Resultado.Exito(response.body()!!.toDomain())
-            } else {
-                Resultado.Error("Error al actualizar perfil (${response.code()})", response.code())
-            }
-        } catch (e: Exception) {
-            Resultado.Error(e.localizedMessage ?: "Error de conexión con el servidor")
-        }
-    }
-
-    suspend fun eliminarPerfil(rut: String): Resultado<Unit> {
-        return try {
-            val response = apiService.eliminarPerfil(rut)
-            if (response.isSuccessful) {
-                Resultado.Exito(Unit)
-            } else {
-                Resultado.Error("Error al eliminar cuenta (${response.code()})", response.code())
-            }
-        } catch (e: Exception) {
-            Resultado.Error(e.localizedMessage ?: "Error de conexión con el servidor")
-        }
+    suspend fun cerrarSesion() {
+        usuarioLocalDao.cerrarTodasLasSesiones()
     }
 }
