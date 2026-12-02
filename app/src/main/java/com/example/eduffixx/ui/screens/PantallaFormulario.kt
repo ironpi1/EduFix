@@ -188,13 +188,13 @@ fun PantallaFormulario(
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            
             Button(
                 onClick = {
                     if (titulo.isBlank() || ubicacion.isBlank() || descripcion.isBlank()) {
                         errorMensaje = "Por favor, completa todos los campos."
                     } else {
                         onEnviarTicket(
+                            titulo.trim(),
                             ubicacion.trim(),
                             descripcion.trim(),
                             imagenUriGuardada
