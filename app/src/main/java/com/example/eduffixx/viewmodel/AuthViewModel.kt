@@ -90,6 +90,31 @@ class AuthViewModel(
         }
     }
 
+    fun actualizarPerfil(nuevoNombre: String, nuevaContrasena: String, onExito: () -> Unit = {}) {
+        val usuarioActual = _uiState.value.usuarioLogueado ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
+            val contrasenaFinal = if (nuevaContrasena.isBlank()) usuarioActual.contrasena else nuevaContrasena
+            val usuarioActualizado = usuarioActual.copy(nombre = nuevoNombre, contrasena = contrasenaFinal)
+            when (val resultado = usuarioRepository.actualizarPerfil(usuarioActual.rut, usuarioActualizado)) {
+                is Resultado.Exito -> {
+                    _uiState.update {
+                        it.copy(
+                            cargando = false,
+                            usuarioLogueado = resultado.datos,
+                            mensajeExito = "Perfil actualizado"
+                        )
+                    }
+                    onExito()
+                }
+                is Resultado.Error -> {
+                    _uiState.update { it.copy(cargando = false, mensajeError = resultado.mensaje) }
+                }
+                is Resultado.Cargando -> {}
+            }
+        }
+    }
+
     fun cerrarSesion() {
         viewModelScope.launch {
             usuarioRepository.cerrarSesion()

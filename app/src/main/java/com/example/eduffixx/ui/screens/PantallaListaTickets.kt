@@ -23,6 +23,7 @@ fun PantallaListaTickets(
     onCambiarEstado: (id: Int, nuevoEstado: String) -> Unit = { _, _ -> },
     onBorrarTicket: (id: Int) -> Unit = {},
     onNuevoReporte: () -> Unit = {},
+    onIrAEditarPerfil: () -> Unit = {},
     onCerrarSesion: () -> Unit = {}
 ) {
     Scaffold(
@@ -30,6 +31,9 @@ fun PantallaListaTickets(
             TopAppBar(
                 title = { Text("Escuela Escritora Marcela Paz - Reportes") },
                 actions = {
+                    TextButton(onClick = onIrAEditarPerfil) {
+                        Text("Perfil")
+                    }
                     TextButton(onClick = onCerrarSesion) {
                         Text("Salir")
                     }
