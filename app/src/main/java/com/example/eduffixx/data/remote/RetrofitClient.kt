@@ -11,7 +11,7 @@ object RetrofitClient {
     // IP del emulador Android para conectar al localhost de la máquina anfitriona
     const val USUARIOS_BASE_URL = "http://10.0.2.2:8081/"
     const val TICKETS_BASE_URL = "http://10.0.2.2:8082/"
-
+    const val CLIMA_EXTERNAL_BASE_URL = "https://api.open-meteo.com/"
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
     }
@@ -38,5 +38,14 @@ object RetrofitClient {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(TicketApiService::class.java)
+    }
+
+    fun createClimaApiService(baseUrl: String = CLIMA_EXTERNAL_BASE_URL): ClimaApiService {
+        return Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(ClimaApiService::class.java)
     }
 }
