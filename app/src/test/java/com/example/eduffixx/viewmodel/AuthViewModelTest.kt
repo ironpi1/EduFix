@@ -28,7 +28,7 @@ class AuthViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        usuarioRepository = mockk()
+        usuarioRepository = mockk(relaxed = true)
         viewModel = AuthViewModel(usuarioRepository)
     }
 
@@ -39,17 +39,17 @@ class AuthViewModelTest {
 
     @Test
     fun `login con campos vacios establece mensajeError`() {
-        viewModel.login("", "")
+        viewModel.login("", "", hayInternet = true)
 
         assertEquals("Ingresa tu RUT y contraseña.", viewModel.uiState.value.mensajeError)
     }
 
     @Test
     fun `login exitoso actualiza usuarioLogueado y llama onExito`() = runTest {
-        coEvery { usuarioRepository.login("12.345.678-9", "123456") } returns Resultado.Exito(usuarioEjemplo)
+        coEvery { usuarioRepository.login("12.345.678-9", "123456", true) } returns Resultado.Exito(usuarioEjemplo)
 
         var exitoLlamado = false
-        viewModel.login("12.345.678-9", "123456") { exitoLlamado = true }
+        viewModel.login("12.345.678-9", "123456", hayInternet = true) { exitoLlamado = true }
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(usuarioEjemplo, viewModel.uiState.value.usuarioLogueado)
@@ -59,9 +59,9 @@ class AuthViewModelTest {
 
     @Test
     fun `login con error de credenciales establece mensajeError`() = runTest {
-        coEvery { usuarioRepository.login(any(), any()) } returns Resultado.Error("RUT o contraseña incorrectos")
+        coEvery { usuarioRepository.login(any(), any(), any()) } returns Resultado.Error("RUT o contraseña incorrectos")
 
-        viewModel.login("12.345.678-9", "incorrecta")
+        viewModel.login("12.345.678-9", "incorrecta", hayInternet = true)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("RUT o contraseña incorrectos", viewModel.uiState.value.mensajeError)
@@ -70,10 +70,10 @@ class AuthViewModelTest {
 
     @Test
     fun `registrar exitoso asigna usuario y notifica exito`() = runTest {
-        coEvery { usuarioRepository.registrar(any()) } returns Resultado.Exito(usuarioEjemplo)
+        coEvery { usuarioRepository.registrar(any(), true) } returns Resultado.Exito(usuarioEjemplo)
 
         var exitoLlamado = false
-        viewModel.registrar("Juan Pérez", "12.345.678-9", "123456", "SOLICITANTE") { exitoLlamado = true }
+        viewModel.registrar("Juan Pérez", "12.345.678-9", "123456", "SOLICITANTE", hayInternet = true) { exitoLlamado = true }
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(usuarioEjemplo, viewModel.uiState.value.usuarioLogueado)
@@ -82,18 +82,19 @@ class AuthViewModelTest {
 
     @Test
     fun `cerrarSesion reinicia el estado`() = runTest {
-        coEvery { usuarioRepository.login(any(), any()) } returns Resultado.Exito(usuarioEjemplo)
-        viewModel.login("12.345.678-9", "123456")
+        coEvery { usuarioRepository.login(any(), any(), any()) } returns Resultado.Exito(usuarioEjemplo)
+        viewModel.login("12.345.678-9", "123456", hayInternet = true)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.cerrarSesion()
+        testDispatcher.scheduler.advanceUntilIdle()
 
         assertNull(viewModel.uiState.value.usuarioLogueado)
     }
 
     @Test
     fun `limpiarMensajes elimina mensajeError y mensajeExito`() {
-        viewModel.login("", "")
+        viewModel.login("", "", hayInternet = true)
         viewModel.limpiarMensajes()
 
         assertNull(viewModel.uiState.value.mensajeError)

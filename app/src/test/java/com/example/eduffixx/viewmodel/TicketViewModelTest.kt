@@ -4,9 +4,11 @@ import com.example.eduffixx.data.model.Ticket
 import com.example.eduffixx.data.repository.Resultado
 import com.example.eduffixx.data.repository.TicketRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -28,7 +30,8 @@ class TicketViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        ticketRepository = mockk()
+        ticketRepository = mockk(relaxed = true)
+        coEvery { ticketRepository.ticketsFlow } returns flowOf(listOf(ticketEjemplo))
         viewModel = TicketViewModel(ticketRepository)
     }
 
@@ -38,41 +41,28 @@ class TicketViewModelTest {
     }
 
     @Test
-    fun `cargarTickets exitoso llena la lista de tickets`() = runTest {
-        coEvery { ticketRepository.obtenerTickets() } returns Resultado.Exito(listOf(ticketEjemplo))
-
-        viewModel.cargarTickets()
+    fun `observa la lista de tickets desde Room`() = runTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, viewModel.uiState.value.tickets.size)
         assertEquals("Ventana rota", viewModel.uiState.value.tickets[0].titulo)
-        assertFalse(viewModel.uiState.value.cargando)
-    }
-
-    @Test
-    fun `cargarTickets con error muestra mensajeError`() = runTest {
-        coEvery { ticketRepository.obtenerTickets() } returns Resultado.Error("Error al conectar con servidor")
-
-        viewModel.cargarTickets()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        assertEquals("Error al conectar con servidor", viewModel.uiState.value.mensajeError)
     }
 
     @Test
     fun `crearTicket con campos vacios establece error`() {
-        viewModel.crearTicket("", "", "")
+        viewModel.crearTicket("", "", "", null, hayInternet = true)
 
         assertEquals("Por favor, completa todos los campos.", viewModel.uiState.value.mensajeError)
     }
 
     @Test
-    fun `crearTicket exitoso agrega reporte y llama onExito`() = runTest {
-        coEvery { ticketRepository.crearTicket(any()) } returns Resultado.Exito(ticketEjemplo)
-        coEvery { ticketRepository.obtenerTickets() } returns Resultado.Exito(listOf(ticketEjemplo))
+    fun `crearTicket exitoso llama al repositorio`() = runTest {
+        coEvery { ticketRepository.crearTicket(any(), true) } returns Resultado.Exito(Unit)
 
         var exitoLlamado = false
-        viewModel.crearTicket("Silla rota", "Patio", "Tiene una pata suelta") { exitoLlamado = true }
+        viewModel.crearTicket("Silla rota", "Patio", "Tiene una pata suelta", null, hayInternet = true) {
+            exitoLlamado = true
+        }
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(exitoLlamado)
@@ -80,13 +70,13 @@ class TicketViewModelTest {
     }
 
     @Test
-    fun `eliminarTicket muestra mensajeExito`() = runTest {
-        coEvery { ticketRepository.eliminarTicket(1) } returns Resultado.Exito(Unit)
-        coEvery { ticketRepository.obtenerTickets() } returns Resultado.Exito(emptyList())
+    fun `eliminarTicket borra el reporte`() = runTest {
+        coEvery { ticketRepository.eliminarTicket(1, true) } returns Unit
 
-        viewModel.eliminarTicket(1)
+        viewModel.eliminarTicket(1, hayInternet = true)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("Reporte eliminado", viewModel.uiState.value.mensajeExito)
+        coVerify { ticketRepository.eliminarTicket(1, true) }
     }
 }
