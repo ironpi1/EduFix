@@ -1,5 +1,10 @@
 package com.example.eduffixx.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,7 +29,10 @@ fun PantallaRegistro(
     var rut by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
     var rolSeleccionado by remember { mutableStateOf("SOLICITANTE") }
+    var claveMantenimiento by remember { mutableStateOf("") }
     var errorMensaje by remember { mutableStateOf("") }
+
+    val CLAVE_AUTORIZADA = "MANT2026"
 
     Scaffold(
         topBar = {
@@ -105,19 +113,50 @@ fun PantallaRegistro(
             ) {
                 FilterChip(
                     selected = rolSeleccionado == "SOLICITANTE",
-                    onClick = { rolSeleccionado = "SOLICITANTE" },
+                    onClick = {
+                        rolSeleccionado = "SOLICITANTE"
+                        if (errorMensaje.isNotEmpty()) errorMensaje = ""
+                    },
                     label = { Text("Solicitante") },
                     enabled = !cargando
                 )
                 FilterChip(
                     selected = rolSeleccionado == "MANTENIMIENTO",
-                    onClick = { rolSeleccionado = "MANTENIMIENTO" },
+                    onClick = {
+                        rolSeleccionado = "MANTENIMIENTO"
+                        if (errorMensaje.isNotEmpty()) errorMensaje = ""
+                    },
                     label = { Text("Mantenimiento") },
                     enabled = !cargando
                 )
             }
 
-            if (errorMensaje.isNotEmpty()) {
+            AnimatedVisibility(
+                visible = rolSeleccionado == "MANTENIMIENTO",
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                OutlinedTextField(
+                    value = claveMantenimiento,
+                    onValueChange = {
+                        claveMantenimiento = it
+                        if (errorMensaje.isNotEmpty()) errorMensaje = ""
+                    },
+                    label = { Text("Clave de Autorización Mantenimiento") },
+                    placeholder = { Text("Ingresa la clave autorizada") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = !cargando
+                )
+            }
+
+            AnimatedVisibility(
+                visible = errorMensaje.isNotEmpty(),
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
                 Text(
                     text = errorMensaje,
                     color = MaterialTheme.colorScheme.error,
@@ -129,10 +168,16 @@ fun PantallaRegistro(
 
             Button(
                 onClick = {
-                    if (nombre.isBlank() || rut.isBlank() || contrasena.isBlank()) {
-                        errorMensaje = "Por favor, completa todos los campos para registrarte."
-                    } else {
-                        onRegistrar(nombre.trim(), rut.trim(), contrasena.trim(), rolSeleccionado)
+                    when {
+                        nombre.isBlank() || rut.isBlank() || contrasena.isBlank() -> {
+                            errorMensaje = "Por favor, completa todos los campos para registrarte."
+                        }
+                        rolSeleccionado == "MANTENIMIENTO" && claveMantenimiento.trim() != CLAVE_AUTORIZADA -> {
+                            errorMensaje = "Clave de autorización incorrecta para el rol Mantenimiento. (Clave: MANT2026)"
+                        }
+                        else -> {
+                            onRegistrar(nombre.trim(), rut.trim(), contrasena.trim(), rolSeleccionado)
+                        }
                     }
                 },
                 enabled = !cargando,
