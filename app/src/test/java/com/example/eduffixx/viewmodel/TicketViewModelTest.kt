@@ -41,7 +41,7 @@ class TicketViewModelTest {
     }
 
     @Test
-    fun `observa la lista de tickets desde Room`() = runTest {
+    fun `observa automaticamente los tickets desde el repositorio`() = runTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, viewModel.uiState.value.tickets.size)
@@ -49,14 +49,23 @@ class TicketViewModelTest {
     }
 
     @Test
-    fun `crearTicket con campos vacios establece error`() {
+    fun `actualizarConexionYRefrescar cambia hayConexion e invoca sincronizacion`() = runTest {
+        viewModel.actualizarConexionYRefrescar(hayInternet = false)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.hayConexion)
+        coVerify { ticketRepository.sincronizarConServidor(false) }
+    }
+
+    @Test
+    fun `crearTicket con campos vacios establece mensajeError`() {
         viewModel.crearTicket("", "", "", null, hayInternet = true)
 
         assertEquals("Por favor, completa todos los campos.", viewModel.uiState.value.mensajeError)
     }
 
     @Test
-    fun `crearTicket exitoso llama al repositorio`() = runTest {
+    fun `crearTicket exitoso con conexion notifica exito y ejecuta callback`() = runTest {
         coEvery { ticketRepository.crearTicket(any(), true) } returns Resultado.Exito(Unit)
 
         var exitoLlamado = false
@@ -70,13 +79,38 @@ class TicketViewModelTest {
     }
 
     @Test
-    fun `eliminarTicket borra el reporte`() = runTest {
-        coEvery { ticketRepository.eliminarTicket(1, true) } returns Unit
+    fun `crearTicket sin conexion notifica guardado local`() = runTest {
+        coEvery { ticketRepository.crearTicket(any(), false) } returns Resultado.Exito(Unit)
 
+        viewModel.crearTicket("Silla rota", "Patio", "Tiene una pata suelta", null, hayInternet = false)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.mensajeExito!!.contains("guardado localmente"))
+    }
+
+    @Test
+    fun `cambiarEstadoTicket invoca al repositorio`() = runTest {
+        viewModel.cambiarEstadoTicket(1, "Resuelto", hayInternet = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { ticketRepository.cambiarEstadoTicket(1, "Resuelto", true) }
+    }
+
+    @Test
+    fun `eliminarTicket borra el reporte y establece mensajeExito`() = runTest {
         viewModel.eliminarTicket(1, hayInternet = true)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("Reporte eliminado", viewModel.uiState.value.mensajeExito)
         coVerify { ticketRepository.eliminarTicket(1, true) }
+    }
+
+    @Test
+    fun `limpiarMensajes borra mensajeError y mensajeExito`() {
+        viewModel.crearTicket("", "", "", null, hayInternet = true)
+        viewModel.limpiarMensajes()
+
+        assertNull(viewModel.uiState.value.mensajeError)
+        assertNull(viewModel.uiState.value.mensajeExito)
     }
 }
