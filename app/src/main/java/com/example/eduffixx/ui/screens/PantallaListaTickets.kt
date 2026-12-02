@@ -42,7 +42,7 @@ fun PantallaListaTickets(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Colegio San Bernardo - Reportes") },
+                title = { Text("Escuela Escritora Marcela Paz - Reportes") },
                 actions = {
                     TextButton(onClick = onEditarPerfil) {
                         Text("Perfil")
