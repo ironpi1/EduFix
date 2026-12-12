@@ -2,6 +2,7 @@ package com.example.eduffixx.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.eduffixx.data.model.RolUsuario
 import com.example.eduffixx.data.model.Usuario
 import com.example.eduffixx.data.repository.Resultado
 import com.example.eduffixx.data.repository.UsuarioRepository
@@ -15,7 +16,8 @@ data class AuthUiState(
     val usuarioLogueado: Usuario? = null,
     val cargando: Boolean = false,
     val mensajeError: String? = null,
-    val mensajeExito: String? = null
+    val mensajeExito: String? = null,
+    val usuarios: List<Usuario> = emptyList()
 )
 
 class AuthViewModel(
@@ -63,9 +65,17 @@ class AuthViewModel(
             return
         }
 
+        // Validación con manejo de excepción: el registro público siempre queda como SOLICITANTE.
+        val rolValidado = try {
+            RolUsuario.desdeString(rol).nombre
+        } catch (e: IllegalArgumentException) {
+            _uiState.update { it.copy(mensajeError = "Rol inválido.") }
+            return
+        }
+
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
-            val nuevoUsuario = Usuario(rut = rut, nombre = nombre, contrasena = contrasena, rol = rol)
+            val nuevoUsuario = Usuario(rut = rut, nombre = nombre, contrasena = contrasena, rol = rolValidado)
             when (val resultado = usuarioRepository.registrar(nuevoUsuario, hayInternet)) {
                 is Resultado.Exito -> {
                     _uiState.update {
@@ -110,6 +120,38 @@ class AuthViewModel(
                 is Resultado.Error -> {
                     _uiState.update { it.copy(cargando = false, mensajeError = resultado.mensaje) }
                 }
+                is Resultado.Cargando -> {}
+            }
+        }
+    }
+
+    fun cargarUsuarios(hayInternet: Boolean) {
+        val usuarioActual = _uiState.value.usuarioLogueado ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, mensajeError = null) }
+            when (val resultado = usuarioRepository.listarUsuarios(hayInternet, usuarioActual.rol)) {
+                is Resultado.Exito -> _uiState.update { it.copy(cargando = false, usuarios = resultado.datos) }
+                is Resultado.Error -> _uiState.update { it.copy(cargando = false, mensajeError = resultado.mensaje) }
+                is Resultado.Cargando -> {}
+            }
+        }
+    }
+
+    fun cambiarRolUsuario(rutObjetivo: String, nuevoRol: String, hayInternet: Boolean) {
+        val usuarioActual = _uiState.value.usuarioLogueado ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
+            when (val resultado = usuarioRepository.cambiarRolUsuario(rutObjetivo, nuevoRol, hayInternet, usuarioActual.rol)) {
+                is Resultado.Exito -> {
+                    _uiState.update {
+                        it.copy(
+                            cargando = false,
+                            mensajeExito = "Rol actualizado",
+                            usuarios = it.usuarios.map { u -> if (u.rut == rutObjetivo) resultado.datos else u }
+                        )
+                    }
+                }
+                is Resultado.Error -> _uiState.update { it.copy(cargando = false, mensajeError = resultado.mensaje) }
                 is Resultado.Cargando -> {}
             }
         }

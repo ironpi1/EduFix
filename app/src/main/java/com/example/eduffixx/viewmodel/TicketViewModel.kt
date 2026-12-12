@@ -2,8 +2,10 @@ package com.example.eduffixx.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.eduffixx.data.model.RolUsuario
 import com.example.eduffixx.data.model.Ticket
 import com.example.eduffixx.data.repository.TicketRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,10 +27,22 @@ class TicketViewModel(
     private val _uiState = MutableStateFlow(TicketUiState())
     val uiState: StateFlow<TicketUiState> = _uiState.asStateFlow()
 
-    init {
-        // Observa la lista de Room en tiempo real
-        viewModelScope.launch {
-            ticketRepository.ticketsFlow.collect { listaLocales ->
+    private var observarJob: Job? = null
+    private var rutActual: String = ""
+    private var rolActual: String = ""
+
+    fun configurarSesion(rut: String, rol: String) {
+        rutActual = rut
+        rolActual = rol
+        observarTickets()
+    }
+
+    private fun observarTickets() {
+        observarJob?.cancel()
+        val rol = RolUsuario.desdeString(rolActual)
+        val creadoPor = if (rol.puedeVerTodosLosTickets()) null else rutActual
+        observarJob = viewModelScope.launch {
+            ticketRepository.obtenerTicketsFlow(creadoPor).collect { listaLocales ->
                 _uiState.update { it.copy(tickets = listaLocales) }
             }
         }
@@ -37,7 +51,7 @@ class TicketViewModel(
     fun actualizarConexionYRefrescar(hayInternet: Boolean) {
         _uiState.update { it.copy(hayConexion = hayInternet) }
         viewModelScope.launch {
-            ticketRepository.sincronizarConServidor(hayInternet)
+            ticketRepository.sincronizarConServidor(hayInternet, rutActual, rolActual)
         }
     }
 
@@ -60,9 +74,10 @@ class TicketViewModel(
                 titulo = titulo,
                 ubicacion = ubicacion,
                 descripcion = descripcion,
-                imagenUri = imagenUri
+                imagenUri = imagenUri,
+                creadoPor = rutActual
             )
-            ticketRepository.crearTicket(nuevoTicket, hayInternet)
+            ticketRepository.crearTicket(nuevoTicket, hayInternet, rutActual, rolActual)
             _uiState.update {
                 it.copy(
                     cargando = false,
@@ -75,13 +90,13 @@ class TicketViewModel(
 
     fun cambiarEstadoTicket(id: Int, nuevoEstado: String, hayInternet: Boolean) {
         viewModelScope.launch {
-            ticketRepository.cambiarEstadoTicket(id, nuevoEstado, hayInternet)
+            ticketRepository.cambiarEstadoTicket(id, nuevoEstado, hayInternet, rutActual, rolActual)
         }
     }
 
     fun eliminarTicket(id: Int, hayInternet: Boolean) {
         viewModelScope.launch {
-            ticketRepository.eliminarTicket(id, hayInternet)
+            ticketRepository.eliminarTicket(id, hayInternet, rutActual, rolActual)
             _uiState.update { it.copy(mensajeExito = "Reporte eliminado") }
         }
     }

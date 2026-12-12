@@ -8,7 +8,8 @@ data class TicketDto(
     val ubicacion: String,
     val descripcion: String,
     val estado: String = "Pendiente",
-    val imagenUri: String? = null
+    val imagenUri: String? = null,
+    val creadoPor: String? = null
 ) {
     fun toDomain(): Ticket = Ticket(
         id = id ?: 0,
@@ -16,7 +17,8 @@ data class TicketDto(
         ubicacion = ubicacion,
         descripcion = descripcion,
         estado = estado,
-        imagenUri = imagenUri
+        imagenUri = imagenUri,
+        creadoPor = creadoPor
     )
 }
 
@@ -26,5 +28,6 @@ fun Ticket.toDto(): TicketDto = TicketDto(
     ubicacion = ubicacion,
     descripcion = descripcion,
     estado = estado,
-    imagenUri = imagenUri
+    imagenUri = imagenUri,
+    creadoPor = creadoPor
 )

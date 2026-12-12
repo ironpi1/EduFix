@@ -20,18 +20,24 @@ class TicketRepository(
 
     private val syncMutex = Mutex()
 
-    // La UI siempre observa Room (Offline-First)
-    val ticketsFlow: Flow<List<Ticket>> = ticketLocalDao.obtenerTodosFlow().map { lista ->
-        lista.map { it.toDomain() }
+    // La UI siempre observa Room (Offline-First).
+    // Si se entrega creadoPor, filtra solo los tickets de ese usuario.
+    fun obtenerTicketsFlow(creadoPor: String? = null): Flow<List<Ticket>> {
+        val flow = if (creadoPor != null) {
+            ticketLocalDao.obtenerPorCreadorFlow(creadoPor)
+        } else {
+            ticketLocalDao.obtenerTodosFlow()
+        }
+        return flow.map { lista -> lista.map { it.toDomain() } }
     }
 
-    suspend fun sincronizarConServidor(hayInternet: Boolean) {
+    suspend fun sincronizarConServidor(hayInternet: Boolean, rutUsuario: String = "", rolUsuario: String = "") {
         if (!hayInternet) return
 
         syncMutex.withLock {
             try {
                 // 1. Enviar cambios pendientes locales hacia el backend
-                sincronizarPendientes()
+                sincronizarPendientes(rutUsuario, rolUsuario)
 
                 // 2. Refrescar desde el backend hacia Room
                 val response = apiService.obtenerTickets()
@@ -46,6 +52,7 @@ class TicketRepository(
                             descripcion = dto.descripcion,
                             estado = dto.estado,
                             imagenUri = dto.imagenUri,
+                            creadoPor = dto.creadoPor,
                             syncEstado = SyncEstado.SINCRONIZADO.name
                         )
                     })
@@ -56,7 +63,7 @@ class TicketRepository(
         }
     }
 
-    private suspend fun sincronizarPendientes() {
+    private suspend fun sincronizarPendientes(rutUsuario: String, rolUsuario: String) {
         val pendientes = ticketLocalDao.obtenerPendientes()
         for (item in pendientes) {
             try {
@@ -68,10 +75,11 @@ class TicketRepository(
                             ubicacion = item.ubicacion,
                             descripcion = item.descripcion,
                             estado = item.estado,
-                            imagenUri = item.imagenUri
+                            imagenUri = item.imagenUri,
+                            creadoPor = item.creadoPor
                         ).toDto()
 
-                        val res = apiService.crearTicket(ticketDto)
+                        val res = apiService.crearTicket(ticketDto, rolUsuario, rutUsuario)
                         if (res.isSuccessful && res.body() != null) {
                             val creadoRemoto = res.body()!!
                             ticketLocalDao.actualizar(
@@ -85,7 +93,12 @@ class TicketRepository(
 
                     SyncEstado.PENDIENTE_ACTUALIZAR.name -> {
                         item.remoteId?.let { rId ->
-                            val res = apiService.cambiarEstadoTicket(rId, EstadoTicketRequest(item.estado))
+                            val res = apiService.cambiarEstadoTicket(
+                                rId,
+                                EstadoTicketRequest(item.estado),
+                                rolUsuario,
+                                rutUsuario
+                            )
                             if (res.isSuccessful) {
                                 ticketLocalDao.actualizar(item.copy(syncEstado = SyncEstado.SINCRONIZADO.name))
                             }
@@ -94,7 +107,7 @@ class TicketRepository(
 
                     SyncEstado.PENDIENTE_ELIMINAR.name -> {
                         if (item.remoteId != null) {
-                            val res = apiService.eliminarTicket(item.remoteId)
+                            val res = apiService.eliminarTicket(item.remoteId, rolUsuario, rutUsuario)
                             if (res.isSuccessful || res.code() == 404) {
                                 ticketLocalDao.borrarPorLocalId(item.localId)
                             }
@@ -109,13 +122,14 @@ class TicketRepository(
         }
     }
 
-    suspend fun crearTicket(ticket: Ticket, hayInternet: Boolean): Resultado<Unit> {
+    suspend fun crearTicket(ticket: Ticket, hayInternet: Boolean, rutUsuario: String, rolUsuario: String): Resultado<Unit> {
         val ticketLocal = TicketLocal(
             titulo = ticket.titulo,
             ubicacion = ticket.ubicacion,
             descripcion = ticket.descripcion,
             estado = ticket.estado,
             imagenUri = ticket.imagenUri,
+            creadoPor = ticket.creadoPor ?: rutUsuario,
             syncEstado = if (hayInternet) SyncEstado.SINCRONIZADO.name else SyncEstado.PENDIENTE_CREAR.name
         )
 
@@ -123,7 +137,7 @@ class TicketRepository(
 
         if (hayInternet) {
             try {
-                val response = apiService.crearTicket(ticket.toDto())
+                val response = apiService.crearTicket(ticket.toDto(), rolUsuario, rutUsuario)
                 if (response.isSuccessful && response.body() != null) {
                     val creado = response.body()!!
                     val itemConRemoteId = ticketLocal.copy(
@@ -154,7 +168,7 @@ class TicketRepository(
         return Resultado.Exito(Unit)
     }
 
-    suspend fun cambiarEstadoTicket(id: Int, nuevoEstado: String, hayInternet: Boolean) {
+    suspend fun cambiarEstadoTicket(id: Int, nuevoEstado: String, hayInternet: Boolean, rutUsuario: String, rolUsuario: String) {
         val local = ticketLocalDao.obtenerPorRemoteId(id) ?: ticketLocalDao.obtenerPorLocalId(id)
         if (local != null) {
             val estaSincronizado = local.syncEstado == SyncEstado.SINCRONIZADO.name
@@ -165,7 +179,12 @@ class TicketRepository(
 
             if (hayInternet && local.remoteId != null) {
                 try {
-                    val res = apiService.cambiarEstadoTicket(local.remoteId, EstadoTicketRequest(nuevoEstado))
+                    val res = apiService.cambiarEstadoTicket(
+                        local.remoteId,
+                        EstadoTicketRequest(nuevoEstado),
+                        rolUsuario,
+                        rutUsuario
+                    )
                     if (res.isSuccessful) {
                         ticketLocalDao.actualizar(actualizado.copy(syncEstado = SyncEstado.SINCRONIZADO.name))
                     }
@@ -176,7 +195,7 @@ class TicketRepository(
         }
     }
 
-    suspend fun eliminarTicket(id: Int, hayInternet: Boolean) {
+    suspend fun eliminarTicket(id: Int, hayInternet: Boolean, rutUsuario: String, rolUsuario: String) {
         val local = ticketLocalDao.obtenerPorRemoteId(id) ?: ticketLocalDao.obtenerPorLocalId(id)
         if (local != null) {
             if (local.syncEstado == SyncEstado.PENDIENTE_CREAR.name && local.remoteId == null) {
@@ -186,7 +205,7 @@ class TicketRepository(
 
             if (hayInternet && local.remoteId != null) {
                 try {
-                    val res = apiService.eliminarTicket(local.remoteId)
+                    val res = apiService.eliminarTicket(local.remoteId, rolUsuario, rutUsuario)
                     if (res.isSuccessful || res.code() == 404) {
                         ticketLocalDao.borrarPorLocalId(local.localId)
                         return

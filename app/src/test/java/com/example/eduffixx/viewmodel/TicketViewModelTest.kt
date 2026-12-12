@@ -25,13 +25,14 @@ class TicketViewModelTest {
     private lateinit var ticketRepository: TicketRepository
     private lateinit var viewModel: TicketViewModel
 
-    private val ticketEjemplo = Ticket(1, "Ventana rota", "Sala 2A", "Vidrio quebrado", "Pendiente")
+    private val ticketEjemplo = Ticket(1, "Ventana rota", "Sala 2A", "Vidrio quebrado", "Pendiente", creadoPor = "12.345.678-9")
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         ticketRepository = mockk(relaxed = true)
-        coEvery { ticketRepository.ticketsFlow } returns flowOf(listOf(ticketEjemplo))
+        coEvery { ticketRepository.obtenerTicketsFlow(any()) } returns flowOf(listOf(ticketEjemplo))
+        coEvery { ticketRepository.obtenerTicketsFlow(null) } returns flowOf(listOf(ticketEjemplo))
         viewModel = TicketViewModel(ticketRepository)
     }
 
@@ -41,7 +42,8 @@ class TicketViewModelTest {
     }
 
     @Test
-    fun `observa automaticamente los tickets desde el repositorio`() = runTest {
+    fun `configurarSesion observa tickets desde el repositorio`() = runTest {
+        viewModel.configurarSesion("12.345.678-9", "SOLICITANTE")
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, viewModel.uiState.value.tickets.size)
@@ -50,11 +52,12 @@ class TicketViewModelTest {
 
     @Test
     fun `actualizarConexionYRefrescar cambia hayConexion e invoca sincronizacion`() = runTest {
+        viewModel.configurarSesion("12.345.678-9", "SOLICITANTE")
         viewModel.actualizarConexionYRefrescar(hayInternet = false)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.hayConexion)
-        coVerify { ticketRepository.sincronizarConServidor(false) }
+        coVerify { ticketRepository.sincronizarConServidor(false, "12.345.678-9", "SOLICITANTE") }
     }
 
     @Test
@@ -66,7 +69,8 @@ class TicketViewModelTest {
 
     @Test
     fun `crearTicket exitoso con conexion notifica exito y ejecuta callback`() = runTest {
-        coEvery { ticketRepository.crearTicket(any(), true) } returns Resultado.Exito(Unit)
+        viewModel.configurarSesion("12.345.678-9", "SOLICITANTE")
+        coEvery { ticketRepository.crearTicket(any(), true, any(), any()) } returns Resultado.Exito(Unit)
 
         var exitoLlamado = false
         viewModel.crearTicket("Silla rota", "Patio", "Tiene una pata suelta", null, hayInternet = true) {
@@ -80,7 +84,8 @@ class TicketViewModelTest {
 
     @Test
     fun `crearTicket sin conexion notifica guardado local`() = runTest {
-        coEvery { ticketRepository.crearTicket(any(), false) } returns Resultado.Exito(Unit)
+        viewModel.configurarSesion("12.345.678-9", "SOLICITANTE")
+        coEvery { ticketRepository.crearTicket(any(), false, any(), any()) } returns Resultado.Exito(Unit)
 
         viewModel.crearTicket("Silla rota", "Patio", "Tiene una pata suelta", null, hayInternet = false)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -90,19 +95,21 @@ class TicketViewModelTest {
 
     @Test
     fun `cambiarEstadoTicket invoca al repositorio`() = runTest {
+        viewModel.configurarSesion("12.345.678-9", "MANTENIMIENTO")
         viewModel.cambiarEstadoTicket(1, "Resuelto", hayInternet = true)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify { ticketRepository.cambiarEstadoTicket(1, "Resuelto", true) }
+        coVerify { ticketRepository.cambiarEstadoTicket(1, "Resuelto", true, "12.345.678-9", "MANTENIMIENTO") }
     }
 
     @Test
     fun `eliminarTicket borra el reporte y establece mensajeExito`() = runTest {
+        viewModel.configurarSesion("admin@edufix", "ADMINISTRADOR")
         viewModel.eliminarTicket(1, hayInternet = true)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("Reporte eliminado", viewModel.uiState.value.mensajeExito)
-        coVerify { ticketRepository.eliminarTicket(1, true) }
+        coVerify { ticketRepository.eliminarTicket(1, true, "admin@edufix", "ADMINISTRADOR") }
     }
 
     @Test
