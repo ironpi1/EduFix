@@ -9,8 +9,8 @@ import java.util.concurrent.TimeUnit
 object RetrofitClient {
 
     // IP de la máquina anfitriona en la red Wi-Fi local para conectar desde dispositivos físicos y emuladores
-    const val USUARIOS_BASE_URL = "http://192.168.0.5:8081/"
-    const val TICKETS_BASE_URL = "http://192.168.0.5:8082/"
+    const val USUARIOS_BASE_URL = "http://10.221.2.0:8081/"
+    const val TICKETS_BASE_URL = "http://10.221.2.0:8082/"
     const val CLIMA_EXTERNAL_BASE_URL = "https://api.open-meteo.com/"
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY

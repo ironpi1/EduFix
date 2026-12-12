@@ -1,16 +1,29 @@
 package com.example.eduffixx.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.example.eduffixx.data.model.RolUsuario
+import coil.compose.AsyncImage
 import com.example.eduffixx.data.model.Ticket
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -208,8 +221,18 @@ fun CardTicket(
     onCambiarEstado: (nuevoEstado: String) -> Unit,
     onBorrarTicket: () -> Unit
 ) {
+    var expandido by remember(ticket.id) { mutableStateOf(true) }
+    val colorEstado by animateColorAsState(
+        targetValue = if (ticket.estado == "Resuelto") Color(0xFF2E7D32) else Color(0xFFD32F2F),
+        animationSpec = tween(durationMillis = 600),
+        label = "ColorEstadoTicket"
+    )
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { expandido = !expandido }
+            .animateContentSize(animationSpec = tween(400)),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
@@ -244,10 +267,16 @@ fun CardTicket(
                 style = MaterialTheme.typography.bodyMedium
             )
 
-            Text(
-                text = ticket.descripcion,
-                style = MaterialTheme.typography.bodySmall
-            )
+            AnimatedVisibility(
+                visible = expandido,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = ticket.descripcion,
+                        style = MaterialTheme.typography.bodySmall
+                    )
 
             if (puedeCambiarEstado || puedeEliminarTicket) {
                 Spacer(modifier = Modifier.height(4.dp))
