@@ -1,5 +1,6 @@
 package com.example.eduffixx.ui.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -21,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import com.example.eduffixx.data.model.RolUsuario
 import coil.compose.AsyncImage
 import com.example.eduffixx.data.model.Ticket
 
@@ -37,13 +39,21 @@ fun PantallaListaTickets(
     onBorrarTicket: (id: Int) -> Unit = {},
     onNuevoReporte: () -> Unit = {},
     onIrAEditarPerfil: () -> Unit = {},
+    onIrAGestionUsuarios: () -> Unit = {},
     onCerrarSesion: () -> Unit = {}
 ) {
+    val rolUsuario = RolUsuario.desdeString(rol)
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Escuela Básica Escritora Marcela Paz - Reportes") },
                 actions = {
+                    if (rolUsuario.puedeGestionarUsuarios()) {
+                        TextButton(onClick = onIrAGestionUsuarios) {
+                            Text("Usuarios")
+                        }
+                    }
                     TextButton(onClick = onIrAEditarPerfil) {
                         Text("Perfil")
                     }
@@ -58,7 +68,7 @@ fun PantallaListaTickets(
             )
         },
         floatingActionButton = {
-            if (rol == "SOLICITANTE") {
+            if (rolUsuario.puedeCrearTicket()) {
                 ExtendedFloatingActionButton(
                     onClick = onNuevoReporte,
                     containerColor = MaterialTheme.colorScheme.primary
@@ -137,6 +147,29 @@ fun PantallaListaTickets(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                if (rolUsuario.puedeVerResumen()) {
+                    val pendientes = tickets.count { it.estado == "Pendiente" }
+                    val enProceso = tickets.count { it.estado == "En proceso" }
+                    val resueltos = tickets.count { it.estado == "Resuelto" }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("Resumen de reportes", style = MaterialTheme.typography.titleSmall)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            AnimatedContent(targetState = Triple(pendientes, enProceso, resueltos), label = "resumen") { (p, e, r) ->
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Pendientes: $p")
+                                    Text("En proceso: $e")
+                                    Text("Resueltos: $r")
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
                 if (cargando && tickets.isEmpty()) {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -163,7 +196,8 @@ fun PantallaListaTickets(
                         items(tickets, key = { it.id }) { ticket ->
                             CardTicket(
                                 ticket = ticket,
-                                esMantenimiento = rol == "MANTENIMIENTO",
+                                puedeCambiarEstado = rolUsuario.puedeCambiarEstado(),
+                                puedeEliminarTicket = rolUsuario.puedeEliminarTicket(),
                                 onCambiarEstado = { nuevoEstado ->
                                     onCambiarEstado(ticket.id, nuevoEstado)
                                 },
@@ -182,7 +216,8 @@ fun PantallaListaTickets(
 @Composable
 fun CardTicket(
     ticket: Ticket,
-    esMantenimiento: Boolean,
+    puedeCambiarEstado: Boolean,
+    puedeEliminarTicket: Boolean,
     onCambiarEstado: (nuevoEstado: String) -> Unit,
     onBorrarTicket: () -> Unit
 ) {
@@ -215,17 +250,16 @@ fun CardTicket(
                     text = ticket.titulo,
                     style = MaterialTheme.typography.titleMedium
                 )
-                Surface(
-                    color = colorEstado.copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        text = ticket.estado,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colorEstado,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                val colorEstado = when (ticket.estado) {
+                    "Resuelto" -> Color(0xFF2E7D32)
+                    "En proceso" -> Color(0xFFF57C00)
+                    else -> Color(0xFFD32F2F)
                 }
+                Text(
+                    text = ticket.estado,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colorEstado
+                )
             }
 
             Text(
@@ -244,44 +278,36 @@ fun CardTicket(
                         style = MaterialTheme.typography.bodySmall
                     )
 
-                    ticket.imagenUri?.takeIf { it.isNotBlank() }?.let { uri ->
-                        AsyncImage(
-                            model = uri,
-                            contentDescription = "Foto adjunta al ticket",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(180.dp)
-                                .clip(RoundedCornerShape(12.dp)),
-                            contentScale = ContentScale.Crop
-                        )
+            if (puedeCambiarEstado || puedeEliminarTicket) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (puedeEliminarTicket) {
+                        OutlinedButton(
+                            onClick = onBorrarTicket,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Text("Borrar")
+                        }
                     }
 
-                    if (esMantenimiento) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedButton(
-                                onClick = onBorrarTicket,
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error
-                                )
-                            ) {
-                                Text("Borrar")
-                            }
-
+                    if (puedeCambiarEstado) {
+                        if (puedeEliminarTicket) {
                             Spacer(modifier = Modifier.width(8.dp))
-
-                            Button(
-                                onClick = {
-                                    val nuevo = if (ticket.estado == "Resuelto") "Pendiente" else "Resuelto"
-                                    onCambiarEstado(nuevo)
-                                }
-                            ) {
-                                Text(if (ticket.estado == "Resuelto") "Marcar Pendiente" else "Marcar Resuelto")
-                            }
+                        }
+                        if (ticket.estado != "Pendiente") {
+                            TextButton(onClick = { onCambiarEstado("Pendiente") }) { Text("Pendiente") }
+                        }
+                        if (ticket.estado != "En proceso") {
+                            TextButton(onClick = { onCambiarEstado("En proceso") }) { Text("En proceso") }
+                        }
+                        if (ticket.estado != "Resuelto") {
+                            TextButton(onClick = { onCambiarEstado("Resuelto") }) { Text("Resuelto") }
                         }
                     }
                 }

@@ -22,6 +22,9 @@ interface TicketLocalDao {
     @Query("SELECT * FROM tickets_locales WHERE syncEstado != 'PENDIENTE_ELIMINAR' ORDER BY localId DESC")
     suspend fun obtenerTodos(): List<TicketLocal>
 
+    @Query("SELECT * FROM tickets_locales WHERE syncEstado != 'PENDIENTE_ELIMINAR' AND creadoPor = :creadoPor ORDER BY localId DESC")
+    fun obtenerPorCreadorFlow(creadoPor: String): Flow<List<TicketLocal>>
+
     @Query("SELECT * FROM tickets_locales WHERE syncEstado != 'SINCRONIZADO'")
     suspend fun obtenerPendientes(): List<TicketLocal>
 

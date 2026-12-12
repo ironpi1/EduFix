@@ -17,6 +17,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.eduffixx.data.model.RolUsuario
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,10 +72,17 @@ fun PantallaEditarPerfil(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
+                val rolObj = RolUsuario.desdeString(rolUsuario)
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("RUT: $rutUsuario", style = MaterialTheme.typography.bodyMedium)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("Rol: $rolUsuario", style = MaterialTheme.typography.bodyMedium)
+                    Text("Rol: ${rolObj.nombre}", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = rolObj.descripcion(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 

@@ -11,5 +11,6 @@ data class Ticket(
     val ubicacion: String,
     val descripcion: String,
     val estado: String = "Pendiente",
-    val imagenUri: String? = null
+    val imagenUri: String? = null,
+    val creadoPor: String? = null
 )

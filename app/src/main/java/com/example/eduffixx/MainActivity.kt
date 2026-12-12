@@ -38,7 +38,8 @@ enum class Pantalla {
     REGISTRO,
     LISTA,
     FORMULARIO,
-    EDITAR_PERFIL
+    EDITAR_PERFIL,
+    GESTION_USUARIOS
 }
 
 class MainActivity : ComponentActivity() {
@@ -79,6 +80,14 @@ class MainActivity : ComponentActivity() {
                         ticketViewModel.actualizarConexionYRefrescar(hayInternet)
                         if (hayInternet) {
                             climaViewModel.cargarClimaSanBernardo()
+                        }
+                    }
+
+                    LaunchedEffect(authState.usuarioLogueado?.rut, authState.usuarioLogueado?.rol) {
+                        val usuario = authState.usuarioLogueado
+                        if (usuario != null) {
+                            ticketViewModel.configurarSesion(usuario.rut, usuario.rol)
+                            ticketViewModel.actualizarConexionYRefrescar(hayInternet)
                         }
                     }
 
@@ -171,10 +180,26 @@ class MainActivity : ComponentActivity() {
                                         onIrAEditarPerfil = {
                                             pantallaActual = Pantalla.EDITAR_PERFIL
                                         },
+                                        onIrAGestionUsuarios = {
+                                            authViewModel.cargarUsuarios(hayInternet)
+                                            pantallaActual = Pantalla.GESTION_USUARIOS
+                                        },
                                         onCerrarSesion = {
                                             authViewModel.cerrarSesion()
                                             pantallaActual = Pantalla.LOGIN
                                         }
+                                    )
+                                }
+
+                                Pantalla.GESTION_USUARIOS -> {
+                                    PantallaGestionUsuarios(
+                                        usuarios = authState.usuarios,
+                                        cargando = authState.cargando,
+                                        hayConexion = hayInternet,
+                                        onCambiarRol = { rutObjetivo, nuevoRol ->
+                                            authViewModel.cambiarRolUsuario(rutObjetivo, nuevoRol, hayInternet)
+                                        },
+                                        onVolver = { pantallaActual = Pantalla.LISTA }
                                     )
                                 }
 

@@ -109,4 +109,43 @@ class UsuarioRepository(
     suspend fun cerrarSesion() {
         usuarioLocalDao.cerrarTodasLasSesiones()
     }
+
+    suspend fun listarUsuarios(hayInternet: Boolean, rolAdmin: String): Resultado<List<Usuario>> {
+        if (!hayInternet) {
+            return Resultado.Error("Se requiere conexión a Internet para gestionar usuarios.")
+        }
+        return try {
+            val response = apiService.listarUsuarios(rolAdmin)
+            if (response.isSuccessful && response.body() != null) {
+                Resultado.Exito(response.body()!!.map { it.toDomain() })
+            } else {
+                val mensaje = if (response.code() == 403) "Sin permisos para ver usuarios" else "Error al listar usuarios (${response.code()})"
+                Resultado.Error(mensaje, response.code())
+            }
+        } catch (e: Exception) {
+            Resultado.Error(e.localizedMessage ?: "Error de conexión con el servidor")
+        }
+    }
+
+    suspend fun cambiarRolUsuario(rut: String, nuevoRol: String, hayInternet: Boolean, rolAdmin: String): Resultado<Usuario> {
+        if (!hayInternet) {
+            return Resultado.Error("Se requiere conexión a Internet para cambiar roles.")
+        }
+        return try {
+            val response = apiService.cambiarRol(rut, mapOf("rol" to nuevoRol), rolAdmin)
+            if (response.isSuccessful && response.body() != null) {
+                Resultado.Exito(response.body()!!.toDomain())
+            } else {
+                val mensaje = when (response.code()) {
+                    403 -> "Sin permisos para cambiar roles"
+                    400 -> "Rol inválido"
+                    404 -> "Usuario no encontrado"
+                    else -> "Error al cambiar rol (${response.code()})"
+                }
+                Resultado.Error(mensaje, response.code())
+            }
+        } catch (e: Exception) {
+            Resultado.Error(e.localizedMessage ?: "Error de conexión con el servidor")
+        }
+    }
 }

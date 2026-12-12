@@ -21,4 +21,16 @@ interface UsuarioApiService {
 
     @DELETE("api/usuarios/{rut}")
     suspend fun eliminarPerfil(@Path("rut") rut: String): Response<Unit>
+
+    @GET("api/usuarios")
+    suspend fun listarUsuarios(
+        @Header("X-Rol") rol: String
+    ): Response<List<UsuarioDto>>
+
+    @PUT("api/usuarios/{rut}/rol")
+    suspend fun cambiarRol(
+        @Path("rut") rut: String,
+        @Body body: Map<String, String>,
+        @Header("X-Rol") rol: String
+    ): Response<UsuarioDto>
 }

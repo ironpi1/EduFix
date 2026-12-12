@@ -11,7 +11,7 @@ import com.example.eduffixx.data.local.entity.UsuarioLocal
 
 @Database(
     entities = [TicketLocal::class, UsuarioLocal::class],
-    version = 1,
+    version = 2, // se sube versión por agregar creadoPor a tickets_locales
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

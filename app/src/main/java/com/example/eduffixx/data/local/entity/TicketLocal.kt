@@ -14,6 +14,7 @@ data class TicketLocal(
     val descripcion: String,
     val estado: String = "Pendiente",
     val imagenUri: String? = null,
+    val creadoPor: String? = null,
     val syncEstado: String = SyncEstado.SINCRONIZADO.name
 ) {
     fun toDomain(): Ticket = Ticket(
@@ -22,7 +23,8 @@ data class TicketLocal(
         ubicacion = ubicacion,
         descripcion = descripcion,
         estado = estado,
-        imagenUri = imagenUri
+        imagenUri = imagenUri,
+        creadoPor = creadoPor
     )
 }
 
