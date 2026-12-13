@@ -90,7 +90,7 @@ fun PantallaFormulario(
             )
 
             Text(
-                text = "Completa los campos para notificar sobre daños estructurales o deficiencias en el colegio San Bernardo.",
+                text = "Completa los campos para notificar sobre daños estructurales o deficiencias en la Escuela Básica Escritora Marcela Paz.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -28,11 +28,7 @@ fun PantallaRegistro(
     var nombre by remember { mutableStateOf("") }
     var rut by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
-    var rolSeleccionado by remember { mutableStateOf("SOLICITANTE") }
-    var claveMantenimiento by remember { mutableStateOf("") }
     var errorMensaje by remember { mutableStateOf("") }
-
-    val CLAVE_AUTORIZADA = "MANT2026"
 
     Scaffold(
         topBar = {
@@ -41,7 +37,7 @@ fun PantallaRegistro(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.primary
                 ),
-                title = { Text("Registro - Escuela Escritora Marcela Paz") }
+                title = { Text("Registro - Escuela Básica Escritora Marcela Paz") }
             )
         }
     ) { innerPadding ->
@@ -102,55 +98,10 @@ fun PantallaRegistro(
             )
 
             Text(
-                text = "Selecciona tu Rol:",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.align(Alignment.Start)
+                text = "La cuenta se crea con rol SOLICITANTE. Los demás roles los asigna un administrador.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                FilterChip(
-                    selected = rolSeleccionado == "SOLICITANTE",
-                    onClick = {
-                        rolSeleccionado = "SOLICITANTE"
-                        if (errorMensaje.isNotEmpty()) errorMensaje = ""
-                    },
-                    label = { Text("Solicitante") },
-                    enabled = !cargando
-                )
-                FilterChip(
-                    selected = rolSeleccionado == "MANTENIMIENTO",
-                    onClick = {
-                        rolSeleccionado = "MANTENIMIENTO"
-                        if (errorMensaje.isNotEmpty()) errorMensaje = ""
-                    },
-                    label = { Text("Mantenimiento") },
-                    enabled = !cargando
-                )
-            }
-
-            AnimatedVisibility(
-                visible = rolSeleccionado == "MANTENIMIENTO",
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                OutlinedTextField(
-                    value = claveMantenimiento,
-                    onValueChange = {
-                        claveMantenimiento = it
-                        if (errorMensaje.isNotEmpty()) errorMensaje = ""
-                    },
-                    label = { Text("Clave de Autorización Mantenimiento") },
-                    placeholder = { Text("Ingresa la clave autorizada") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    enabled = !cargando
-                )
-            }
 
             AnimatedVisibility(
                 visible = errorMensaje.isNotEmpty(),
@@ -172,11 +123,8 @@ fun PantallaRegistro(
                         nombre.isBlank() || rut.isBlank() || contrasena.isBlank() -> {
                             errorMensaje = "Por favor, completa todos los campos para registrarte."
                         }
-                        rolSeleccionado == "MANTENIMIENTO" && claveMantenimiento.trim() != CLAVE_AUTORIZADA -> {
-                            errorMensaje = "Clave de autorización incorrecta para el rol Mantenimiento. (Clave: MANT2026)"
-                        }
                         else -> {
-                            onRegistrar(nombre.trim(), rut.trim(), contrasena.trim(), rolSeleccionado)
+                            onRegistrar(nombre.trim(), rut.trim(), contrasena.trim(), "SOLICITANTE")
                         }
                     }
                 },

@@ -2,6 +2,7 @@ package com.example.eduffixx.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.eduffixx.data.model.RolUsuario
 import com.example.eduffixx.data.model.Usuario
 import com.example.eduffixx.data.repository.Resultado
 import com.example.eduffixx.data.repository.UsuarioRepository
@@ -11,14 +12,22 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class AuthUiState(
+    val usuarioLogueado: Usuario? = null,
+    val cargando: Boolean = false,
+    val mensajeError: String? = null,
+    val mensajeExito: String? = null,
+    val usuarios: List<Usuario> = emptyList()
+)
+
 class AuthViewModel(
-    private val usuarioRepository: UsuarioRepository = UsuarioRepository()
+    private val usuarioRepository: UsuarioRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
-    fun login(rut: String, contrasena: String, onExito: () -> Unit = {}) {
+    fun login(rut: String, contrasena: String, hayInternet: Boolean, onExito: () -> Unit = {}) {
         if (rut.isBlank() || contrasena.isBlank()) {
             _uiState.update { it.copy(mensajeError = "Ingresa tu RUT y contraseña.") }
             return
@@ -26,7 +35,7 @@ class AuthViewModel(
 
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
-            when (val resultado = usuarioRepository.login(rut, contrasena)) {
+            when (val resultado = usuarioRepository.login(rut, contrasena, hayInternet)) {
                 is Resultado.Exito -> {
                     _uiState.update {
                         it.copy(
@@ -50,16 +59,24 @@ class AuthViewModel(
         }
     }
 
-    fun registrar(nombre: String, rut: String, contrasena: String, rol: String, onExito: () -> Unit = {}) {
+    fun registrar(nombre: String, rut: String, contrasena: String, rol: String, hayInternet: Boolean, onExito: () -> Unit = {}) {
         if (nombre.isBlank() || rut.isBlank() || contrasena.isBlank()) {
             _uiState.update { it.copy(mensajeError = "Por favor, completa todos los campos para registrarte.") }
             return
         }
 
+        // Validación con manejo de excepción: el registro público siempre queda como SOLICITANTE.
+        val rolValidado = try {
+            RolUsuario.desdeString(rol).nombre
+        } catch (e: IllegalArgumentException) {
+            _uiState.update { it.copy(mensajeError = "Rol inválido.") }
+            return
+        }
+
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
-            val nuevoUsuario = Usuario(rut = rut, nombre = nombre, contrasena = contrasena, rol = rol)
-            when (val resultado = usuarioRepository.registrar(nuevoUsuario)) {
+            val nuevoUsuario = Usuario(rut = rut, nombre = nombre, contrasena = contrasena, rol = rolValidado)
+            when (val resultado = usuarioRepository.registrar(nuevoUsuario, hayInternet)) {
                 is Resultado.Exito -> {
                     _uiState.update {
                         it.copy(
@@ -83,11 +100,12 @@ class AuthViewModel(
         }
     }
 
-    fun actualizarPerfil(nombre: String, contrasena: String, onExito: () -> Unit = {}) {
+    fun actualizarPerfil(nuevoNombre: String, nuevaContrasena: String, onExito: () -> Unit = {}) {
         val usuarioActual = _uiState.value.usuarioLogueado ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
-            val usuarioActualizado = usuarioActual.copy(nombre = nombre, contrasena = contrasena)
+            val contrasenaFinal = if (nuevaContrasena.isBlank()) usuarioActual.contrasena else nuevaContrasena
+            val usuarioActualizado = usuarioActual.copy(nombre = nuevoNombre, contrasena = contrasenaFinal)
             when (val resultado = usuarioRepository.actualizarPerfil(usuarioActual.rut, usuarioActualizado)) {
                 is Resultado.Exito -> {
                     _uiState.update {
@@ -107,8 +125,43 @@ class AuthViewModel(
         }
     }
 
+    fun cargarUsuarios(hayInternet: Boolean) {
+        val usuarioActual = _uiState.value.usuarioLogueado ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, mensajeError = null) }
+            when (val resultado = usuarioRepository.listarUsuarios(hayInternet, usuarioActual.rol)) {
+                is Resultado.Exito -> _uiState.update { it.copy(cargando = false, usuarios = resultado.datos) }
+                is Resultado.Error -> _uiState.update { it.copy(cargando = false, mensajeError = resultado.mensaje) }
+                is Resultado.Cargando -> {}
+            }
+        }
+    }
+
+    fun cambiarRolUsuario(rutObjetivo: String, nuevoRol: String, hayInternet: Boolean) {
+        val usuarioActual = _uiState.value.usuarioLogueado ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
+            when (val resultado = usuarioRepository.cambiarRolUsuario(rutObjetivo, nuevoRol, hayInternet, usuarioActual.rol)) {
+                is Resultado.Exito -> {
+                    _uiState.update {
+                        it.copy(
+                            cargando = false,
+                            mensajeExito = "Rol actualizado",
+                            usuarios = it.usuarios.map { u -> if (u.rut == rutObjetivo) resultado.datos else u }
+                        )
+                    }
+                }
+                is Resultado.Error -> _uiState.update { it.copy(cargando = false, mensajeError = resultado.mensaje) }
+                is Resultado.Cargando -> {}
+            }
+        }
+    }
+
     fun cerrarSesion() {
-        _uiState.update { AuthUiState() }
+        viewModelScope.launch {
+            usuarioRepository.cerrarSesion()
+            _uiState.update { AuthUiState() }
+        }
     }
 
     fun limpiarMensajes() {

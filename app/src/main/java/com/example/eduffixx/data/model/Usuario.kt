@@ -10,4 +10,8 @@ data class Usuario(
     val nombre: String,
     val contrasena: String,
     val rol: String
-)
+) {
+    // Convierte el String guardado a objeto de rol (polimorfismo).
+    val rolObjeto: RolUsuario
+        get() = RolUsuario.desdeString(rol)
+}
