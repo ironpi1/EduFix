@@ -277,6 +277,18 @@ fun CardTicket(
                         style = MaterialTheme.typography.bodySmall
                     )
 
+                    if (!ticket.imagenUri.isNullOrBlank()) {
+                        AsyncImage(
+                            model = ticket.imagenUri,
+                            contentDescription = "Evidencia del problema: ${ticket.titulo}",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(200.dp)
+                                .clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+
                     if (puedeCambiarEstado || puedeEliminarTicket) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(
