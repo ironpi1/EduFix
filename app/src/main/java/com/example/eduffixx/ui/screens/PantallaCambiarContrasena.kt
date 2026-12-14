@@ -13,9 +13,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.eduffixx.ui.components.IconoEstadoCampo
+import com.example.eduffixx.ui.components.MensajeErrorCampo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,8 +26,11 @@ fun PantallaCambiarContrasena(
     cargando: Boolean = false,
     hayConexion: Boolean = true,
     mensajeError: String? = null,
+    errores: Map<String, String> = emptyMap(),
+    camposValidados: Set<String> = emptySet(),
     onGuardar: (actual: String, nueva: String, confirmacion: String) -> Unit,
-    onCancelar: () -> Unit = {}
+    onCancelar: () -> Unit = {},
+    onLimpiarError: (String) -> Unit = {}
 ) {
     var contrasenaActual by remember { mutableStateOf("") }
     var contrasenaNueva by remember { mutableStateOf("") }
@@ -51,10 +57,15 @@ fun PantallaCambiarContrasena(
                 .padding(innerPadding)
                 .padding(24.dp)
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            val errorActual = errores["contrasenaActual"]
+            val errorNueva = errores["contrasenaNueva"]
+            val errorConfirmacion = errores["confirmacion"]
+
             Text(
                 text = "Debes cambiar la contraseña temporal antes de continuar.",
                 style = MaterialTheme.typography.bodyMedium
@@ -70,35 +81,81 @@ fun PantallaCambiarContrasena(
 
             OutlinedTextField(
                 value = contrasenaActual,
-                onValueChange = { contrasenaActual = it },
+                onValueChange = {
+                    contrasenaActual = it
+                    onLimpiarError("contrasenaActual")
+                },
                 label = { Text("Contraseña actual (temporal)") },
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Next
+                ),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !cargando
+                enabled = !cargando,
+                isError = errorActual != null,
+                supportingText = { MensajeErrorCampo(errorActual) },
+                trailingIcon = {
+                    IconoEstadoCampo(
+                        contrasenaActual,
+                        errorActual,
+                        "contrasenaActual" in camposValidados
+                    )
+                }
             )
 
             OutlinedTextField(
                 value = contrasenaNueva,
-                onValueChange = { contrasenaNueva = it },
+                onValueChange = {
+                    contrasenaNueva = it
+                    onLimpiarError("contrasenaNueva")
+                    onLimpiarError("confirmacion")
+                },
                 label = { Text("Nueva contraseña") },
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Next
+                ),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !cargando
+                enabled = !cargando,
+                isError = errorNueva != null,
+                supportingText = { MensajeErrorCampo(errorNueva) },
+                trailingIcon = {
+                    IconoEstadoCampo(
+                        contrasenaNueva,
+                        errorNueva,
+                        "contrasenaNueva" in camposValidados
+                    )
+                }
             )
 
             OutlinedTextField(
                 value = confirmacion,
-                onValueChange = { confirmacion = it },
+                onValueChange = {
+                    confirmacion = it
+                    onLimpiarError("confirmacion")
+                },
                 label = { Text("Confirmar nueva contraseña") },
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                ),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !cargando
+                enabled = !cargando,
+                isError = errorConfirmacion != null,
+                supportingText = { MensajeErrorCampo(errorConfirmacion) },
+                trailingIcon = {
+                    IconoEstadoCampo(
+                        confirmacion,
+                        errorConfirmacion,
+                        "confirmacion" in camposValidados
+                    )
+                }
             )
 
             AnimatedVisibility(
