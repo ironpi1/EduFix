@@ -88,10 +88,6 @@ class TicketViewModel(
             _uiState.update {
                 it.copy(cargando = true, errores = emptyMap(), mensajeError = null, mensajeExito = null)
             }
-<<<<<<< HEAD
-=======
-            _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
->>>>>>> 3aa4a5eba21f95419060bc21ab491ddb22a5fbe9
 
             val uriFinal: String? = if (hayInternet && !imagenUri.isNullOrBlank()) {
                 val urlNube = CloudinaryUploader.asegurarUrlPublica(context, imagenUri)
@@ -108,10 +104,7 @@ class TicketViewModel(
             } else {
                 imagenUri
             }
-<<<<<<< HEAD
-=======
 
->>>>>>> 3aa4a5eba21f95419060bc21ab491ddb22a5fbe9
             val nuevoTicket = Ticket(
                 titulo = titulo,
                 ubicacion = ubicacion,
