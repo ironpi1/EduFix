@@ -273,7 +273,6 @@ class MainActivity : ComponentActivity() {
                                             cargando = ticketState.cargando,
                                             hayConexion = hayInternet,
                                             temperaturaSanBernardo = climaState.clima?.temperature,
-                                            nombreUsuario = usuario?.nombre ?: "Invitado",
                                             rol = usuario?.rol ?: "SOLICITANTE",
                                             onCambiarEstado = { id, nuevoEstado ->
                                                 ticketViewModel.cambiarEstadoTicket(id, nuevoEstado, hayInternet)

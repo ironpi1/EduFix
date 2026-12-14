@@ -35,7 +35,6 @@ fun PantallaListaTickets(
     cargando: Boolean = false,
     hayConexion: Boolean = true,
     temperaturaSanBernardo: Double? = null,
-    nombreUsuario: String,
     rol: String,
     onCambiarEstado: (id: Int, nuevoEstado: String) -> Unit = { _, _ -> },
     onBorrarTicket: (id: Int) -> Unit = {},
@@ -167,14 +166,6 @@ fun PantallaListaTickets(
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = "Usuario: $nombreUsuario ($rol)",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.secondary
-                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 

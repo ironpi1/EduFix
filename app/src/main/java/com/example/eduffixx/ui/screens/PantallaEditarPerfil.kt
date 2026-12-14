@@ -77,7 +77,7 @@ fun PantallaEditarPerfil(
             ) {
                 val rolObj = RolUsuario.desdeString(rolUsuario)
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("RUT: $rutUsuario", style = MaterialTheme.typography.bodyMedium)
+                    Text("RUT o Identificador: $rutUsuario", style = MaterialTheme.typography.bodyMedium)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text("Rol: ${rolObj.nombre}", style = MaterialTheme.typography.bodyMedium)
                     Spacer(modifier = Modifier.height(4.dp))
