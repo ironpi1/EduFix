@@ -42,7 +42,7 @@ fun PantallaCambiarContrasena(
                 title = { Text("Cambiar contraseña") },
                 navigationIcon = {
                     TextButton(onClick = onCancelar, enabled = !cargando) {
-                        Text("Salir")
+                        Text("Cerrar Sesión")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

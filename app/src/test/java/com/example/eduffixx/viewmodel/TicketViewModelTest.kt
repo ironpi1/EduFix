@@ -1,5 +1,6 @@
 package com.example.eduffixx.viewmodel
 
+import android.content.Context
 import com.example.eduffixx.data.model.Ticket
 import com.example.eduffixx.data.repository.Resultado
 import com.example.eduffixx.data.repository.TicketRepository
@@ -22,6 +23,7 @@ import org.junit.Test
 class TicketViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val context: Context = mockk(relaxed = true)
     private lateinit var ticketRepository: TicketRepository
     private lateinit var viewModel: TicketViewModel
 
@@ -75,7 +77,7 @@ class TicketViewModelTest {
 
     @Test
     fun `crearTicket con campos vacios informa errores por campo`() = runTest {
-        viewModel.crearTicket("", "", "", null, hayInternet = true)
+        viewModel.crearTicket(context, "", "", "", null, hayInternet = true)
 
         val errores = viewModel.uiState.value.errores
         assertEquals("Ingresa un título.", errores["titulo"])
@@ -90,6 +92,7 @@ class TicketViewModelTest {
         viewModel.configurarSesion("12.345.678-5", "SOLICITANTE")
 
         viewModel.crearTicket(
+            context,
             "Si",
             "Patio",
             "Tiene una pata suelta",
@@ -108,7 +111,7 @@ class TicketViewModelTest {
     fun `crearTicket con descripcion corta no llama al repositorio`() = runTest {
         viewModel.configurarSesion("12.345.678-5", "SOLICITANTE")
 
-        viewModel.crearTicket("Silla rota", "Patio", "Corta", null, hayInternet = true)
+        viewModel.crearTicket(context, "Silla rota", "Patio", "Corta", null, hayInternet = true)
 
         assertEquals(
             "La descripción debe tener al menos 10 caracteres.",
@@ -125,6 +128,7 @@ class TicketViewModelTest {
 
         var exitoLlamado = false
         viewModel.crearTicket(
+            context,
             "Silla rota",
             "Patio",
             "Tiene una pata suelta",
@@ -147,6 +151,7 @@ class TicketViewModelTest {
             Resultado.Exito(Unit)
 
         viewModel.crearTicket(
+            context,
             "Silla rota",
             "Patio",
             "Tiene una pata suelta",
@@ -187,7 +192,7 @@ class TicketViewModelTest {
 
     @Test
     fun `limpiarError quita solo el error del campo indicado`() = runTest {
-        viewModel.crearTicket("", "", "", null, hayInternet = true)
+        viewModel.crearTicket(context, "", "", "", null, hayInternet = true)
         assertNotNull(viewModel.uiState.value.errores["titulo"])
         assertNotNull(viewModel.uiState.value.errores["ubicacion"])
         assertTrue("titulo" in viewModel.uiState.value.camposValidados)
@@ -201,7 +206,7 @@ class TicketViewModelTest {
 
     @Test
     fun `limpiarMensajes borra mensajeError y mensajeExito`() {
-        viewModel.crearTicket("", "", "", null, hayInternet = true)
+        viewModel.crearTicket(context, "", "", "", null, hayInternet = true)
         viewModel.limpiarMensajes()
 
         assertNull(viewModel.uiState.value.mensajeError)

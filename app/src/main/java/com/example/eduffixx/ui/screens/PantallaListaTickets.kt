@@ -18,10 +18,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.ArrowDropDown
 import com.example.eduffixx.data.model.RolUsuario
 import coil.compose.AsyncImage
 import com.example.eduffixx.data.model.Ticket
@@ -33,7 +37,6 @@ fun PantallaListaTickets(
     cargando: Boolean = false,
     hayConexion: Boolean = true,
     temperaturaSanBernardo: Double? = null,
-    nombreUsuario: String,
     rol: String,
     onCambiarEstado: (id: Int, nuevoEstado: String) -> Unit = { _, _ -> },
     onBorrarTicket: (id: Int) -> Unit = {},
@@ -43,22 +46,48 @@ fun PantallaListaTickets(
     onCerrarSesion: () -> Unit = {}
 ) {
     val rolUsuario = RolUsuario.desdeString(rol)
+    var menuExpandido by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Escuela Básica Escritora Marcela Paz - Reportes") },
                 actions = {
-                    if (rolUsuario.puedeGestionarUsuarios()) {
-                        TextButton(onClick = onIrAGestionUsuarios) {
-                            Text("Usuarios")
+                    Box {
+                        IconButton(onClick = { menuExpandido = true }) {
+                            Icon(
+                                imageVector = Icons.Default.AccountCircle,
+                                contentDescription = "Menú de usuario"
+                            )
                         }
-                    }
-                    TextButton(onClick = onIrAEditarPerfil) {
-                        Text("Perfil")
-                    }
-                    TextButton(onClick = onCerrarSesion) {
-                        Text("Salir")
+                        DropdownMenu(
+                            expanded = menuExpandido,
+                            onDismissRequest = { menuExpandido = false }
+                        ) {
+                            if (rolUsuario.puedeGestionarUsuarios()) {
+                                DropdownMenuItem(
+                                    text = { Text("Usuarios") },
+                                    onClick = {
+                                        menuExpandido = false
+                                        onIrAGestionUsuarios()
+                                    }
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text("Perfil") },
+                                onClick = {
+                                    menuExpandido = false
+                                    onIrAEditarPerfil()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Cerrar Sesión") },
+                                onClick = {
+                                    menuExpandido = false
+                                    onCerrarSesion()
+                                }
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -142,24 +171,23 @@ fun PantallaListaTickets(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    text = "Usuario: $nombreUsuario ($rol)",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.secondary
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
                 if (rolUsuario.puedeVerResumen()) {
                     val pendientes = tickets.count { it.estado == "Pendiente" }
                     val enProceso = tickets.count { it.estado == "En proceso" }
                     val resueltos = tickets.count { it.estado == "Resuelto" }
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Resumen de reportes", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "Resumen de reportes",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                             Spacer(modifier = Modifier.height(8.dp))
                             AnimatedContent(targetState = Triple(pendientes, enProceso, resueltos), label = "resumen") { (p, e, r) ->
                                 Row(
@@ -168,16 +196,40 @@ fun PantallaListaTickets(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("Pendientes", style = MaterialTheme.typography.labelSmall)
-                                        Text("$p", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+                                        Text(
+                                            "Pendientes",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Text(
+                                            "$p",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = Color(0xFFEF5350) // Rojo brillante
+                                        )
                                     }
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("En proceso", style = MaterialTheme.typography.labelSmall)
-                                        Text("$e", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.tertiary)
+                                        Text(
+                                            "En proceso",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Text(
+                                            "$e",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = Color(0xFFFFEE58) // Amarillo brillante
+                                        )
                                     }
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("Resueltos", style = MaterialTheme.typography.labelSmall)
-                                        Text("$r", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                                        Text(
+                                            "Resueltos",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Text(
+                                            "$r",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = Color(0xFF66BB6A) // Verde brillante
+                                        )
                                     }
                                 }
                             }
@@ -270,9 +322,9 @@ fun CardTicket(
     var expandido by remember(ticket.id) { mutableStateOf(true) }
     val colorEstado by animateColorAsState(
         targetValue = when (ticket.estado) {
-            "Resuelto" -> MaterialTheme.colorScheme.primary
-            "En proceso" -> MaterialTheme.colorScheme.tertiary
-            else -> MaterialTheme.colorScheme.error
+            "Resuelto" -> Color(0xFF66BB6A) // Verde brillante
+            "En proceso" -> Color(0xFFFFEE58) // Amarillo brillante
+            else -> Color(0xFFEF5350) // Rojo brillante
         },
         animationSpec = tween(durationMillis = 600),
         label = "ColorEstadoTicket"
@@ -284,7 +336,8 @@ fun CardTicket(
             .clickable { expandido = !expandido }
             .animateContentSize(animationSpec = tween(400)),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         )
     ) {
         Column(
@@ -337,36 +390,72 @@ fun CardTicket(
 
                     if (puedeCambiarEstado || puedeEliminarTicket) {
                         Spacer(modifier = Modifier.height(4.dp))
-                        FlowRow(
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (puedeEliminarTicket) {
                                 OutlinedButton(
                                     onClick = onBorrarTicket,
                                     colors = ButtonDefaults.outlinedButtonColors(
-                                        contentColor = MaterialTheme.colorScheme.error
+                                        contentColor = Color(0xFFEF5350)
                                     )
                                 ) {
                                     Text("Borrar")
                                 }
+                            } else {
+                                Spacer(modifier = Modifier.width(1.dp))
                             }
 
                             if (puedeCambiarEstado) {
-                                if (ticket.estado != "Pendiente") {
-                                    OutlinedButton(onClick = { onCambiarEstado("Pendiente") }) {
-                                        Text("Pendiente")
+                                var menuExpandido by remember(ticket.id) { mutableStateOf(false) }
+                                Box {
+                                    FilledTonalButton(
+                                        onClick = { menuExpandido = true },
+                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = colorEstado.copy(alpha = 0.2f),
+                                            contentColor = colorEstado
+                                        )
+                                    ) {
+                                        Text("Estado: ${ticket.estado}")
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Icon(
+                                            imageVector = Icons.Default.ArrowDropDown,
+                                            contentDescription = "Cambiar estado"
+                                        )
                                     }
-                                }
-                                if (ticket.estado != "En proceso") {
-                                    FilledTonalButton(onClick = { onCambiarEstado("En proceso") }) {
-                                        Text("En proceso")
-                                    }
-                                }
-                                if (ticket.estado != "Resuelto") {
-                                    Button(onClick = { onCambiarEstado("Resuelto") }) {
-                                        Text("Resuelto")
+                                    DropdownMenu(
+                                        expanded = menuExpandido,
+                                        onDismissRequest = { menuExpandido = false }
+                                    ) {
+                                        if (ticket.estado != "Pendiente") {
+                                            DropdownMenuItem(
+                                                text = { Text("Pendiente", color = Color(0xFFEF5350)) },
+                                                onClick = {
+                                                    menuExpandido = false
+                                                    onCambiarEstado("Pendiente")
+                                                }
+                                            )
+                                        }
+                                        if (ticket.estado != "En proceso") {
+                                            DropdownMenuItem(
+                                                text = { Text("En proceso", color = Color(0xFFFFEE58)) },
+                                                onClick = {
+                                                    menuExpandido = false
+                                                    onCambiarEstado("En proceso")
+                                                }
+                                            )
+                                        }
+                                        if (ticket.estado != "Resuelto") {
+                                            DropdownMenuItem(
+                                                text = { Text("Resuelto", color = Color(0xFF66BB6A)) },
+                                                onClick = {
+                                                    menuExpandido = false
+                                                    onCambiarEstado("Resuelto")
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }
