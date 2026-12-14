@@ -21,7 +21,8 @@ import androidx.compose.ui.unit.sp
 fun PantallaLogin(
     cargando: Boolean = false,
     onIngresar: (rut: String, contrasena: String) -> Unit,
-    onIrARegistro: () -> Unit = {}
+    onIrARegistro: () -> Unit = {},
+    onIrARecuperar: () -> Unit = {}
 ) {
     var rut by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
@@ -114,7 +115,15 @@ fun PantallaLogin(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            TextButton(
+                onClick = onIrARecuperar,
+                enabled = !cargando,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("¿Olvidaste tu contraseña?")
+            }
 
             TextButton(
                 onClick = onIrARegistro,
