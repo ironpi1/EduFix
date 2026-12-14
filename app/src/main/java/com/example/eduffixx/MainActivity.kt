@@ -304,7 +304,14 @@ class MainActivity : ComponentActivity() {
                                             errores = ticketState.errores,
                                             camposValidados = ticketState.camposValidados,
                                             onEnviarTicket = { titulo, ubicacion, descripcion, imagenUri ->
-                                                ticketViewModel.crearTicket(titulo, ubicacion, descripcion, imagenUri, hayInternet) {
+                                                ticketViewModel.crearTicket(
+                                                context = applicationContext,
+                                                titulo = titulo,
+                                                ubicacion = ubicacion,
+                                                descripcion = descripcion,
+                                                imagenUri = imagenUri,
+                                                hayInternet = hayInternet
+                                            ) {
                                                     pantallaActual = Pantalla.LISTA
                                                 }
                                             },

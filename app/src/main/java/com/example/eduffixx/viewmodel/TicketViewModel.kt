@@ -1,9 +1,11 @@
 package com.example.eduffixx.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.eduffixx.data.model.RolUsuario
 import com.example.eduffixx.data.model.Ticket
+import com.example.eduffixx.data.remote.CloudinaryUploader
 import com.example.eduffixx.data.repository.TicketRepository
 import com.example.eduffixx.util.Validadores
 import kotlinx.coroutines.Job
@@ -59,6 +61,7 @@ class TicketViewModel(
     }
 
     fun crearTicket(
+        context: Context,
         titulo: String,
         ubicacion: String,
         descripcion: String,
@@ -85,11 +88,27 @@ class TicketViewModel(
             _uiState.update {
                 it.copy(cargando = true, errores = emptyMap(), mensajeError = null, mensajeExito = null)
             }
+
+            val uriFinal: String? = if (hayInternet && !imagenUri.isNullOrBlank()) {
+                val urlNube = CloudinaryUploader.asegurarUrlPublica(context, imagenUri)
+                if (urlNube == null) {
+                    _uiState.update {
+                        it.copy(
+                            cargando = false,
+                            mensajeError = "No se pudo subir la imagen. Revisa tu conexión e intenta de nuevo."
+                        )
+                    }
+                    return@launch
+                }
+                urlNube
+            } else {
+                imagenUri
+            }
             val nuevoTicket = Ticket(
                 titulo = titulo,
                 ubicacion = ubicacion,
                 descripcion = descripcion,
-                imagenUri = imagenUri,
+                imagenUri = uriFinal,
                 creadoPor = rutActual
             )
             ticketRepository.crearTicket(nuevoTicket, hayInternet, rutActual, rolActual)
