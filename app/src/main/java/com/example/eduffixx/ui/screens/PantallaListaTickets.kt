@@ -223,7 +223,11 @@ fun CardTicket(
 ) {
     var expandido by remember(ticket.id) { mutableStateOf(true) }
     val colorEstado by animateColorAsState(
-        targetValue = if (ticket.estado == "Resuelto") Color(0xFF2E7D32) else Color(0xFFD32F2F),
+        targetValue = when (ticket.estado) {
+            "Resuelto" -> Color(0xFF2E7D32)
+            "En proceso" -> Color(0xFFF57C00)
+            else -> Color(0xFFD32F2F)
+        },
         animationSpec = tween(durationMillis = 600),
         label = "ColorEstadoTicket"
     )
@@ -250,11 +254,6 @@ fun CardTicket(
                     text = ticket.titulo,
                     style = MaterialTheme.typography.titleMedium
                 )
-                val colorEstado = when (ticket.estado) {
-                    "Resuelto" -> Color(0xFF2E7D32)
-                    "En proceso" -> Color(0xFFF57C00)
-                    else -> Color(0xFFD32F2F)
-                }
                 Text(
                     text = ticket.estado,
                     style = MaterialTheme.typography.labelMedium,
@@ -278,36 +277,38 @@ fun CardTicket(
                         style = MaterialTheme.typography.bodySmall
                     )
 
-            if (puedeCambiarEstado || puedeEliminarTicket) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (puedeEliminarTicket) {
-                        OutlinedButton(
-                            onClick = onBorrarTicket,
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
-                            )
+                    if (puedeCambiarEstado || puedeEliminarTicket) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Borrar")
-                        }
-                    }
+                            if (puedeEliminarTicket) {
+                                OutlinedButton(
+                                    onClick = onBorrarTicket,
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error
+                                    )
+                                ) {
+                                    Text("Borrar")
+                                }
+                            }
 
-                    if (puedeCambiarEstado) {
-                        if (puedeEliminarTicket) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        if (ticket.estado != "Pendiente") {
-                            TextButton(onClick = { onCambiarEstado("Pendiente") }) { Text("Pendiente") }
-                        }
-                        if (ticket.estado != "En proceso") {
-                            TextButton(onClick = { onCambiarEstado("En proceso") }) { Text("En proceso") }
-                        }
-                        if (ticket.estado != "Resuelto") {
-                            TextButton(onClick = { onCambiarEstado("Resuelto") }) { Text("Resuelto") }
+                            if (puedeCambiarEstado) {
+                                if (puedeEliminarTicket) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                if (ticket.estado != "Pendiente") {
+                                    TextButton(onClick = { onCambiarEstado("Pendiente") }) { Text("Pendiente") }
+                                }
+                                if (ticket.estado != "En proceso") {
+                                    TextButton(onClick = { onCambiarEstado("En proceso") }) { Text("En proceso") }
+                                }
+                                if (ticket.estado != "Resuelto") {
+                                    TextButton(onClick = { onCambiarEstado("Resuelto") }) { Text("Resuelto") }
+                                }
+                            }
                         }
                     }
                 }

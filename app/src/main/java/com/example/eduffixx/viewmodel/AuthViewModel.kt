@@ -17,7 +17,12 @@ data class AuthUiState(
     val cargando: Boolean = false,
     val mensajeError: String? = null,
     val mensajeExito: String? = null,
-    val usuarios: List<Usuario> = emptyList()
+    val usuarios: List<Usuario> = emptyList(),
+    // Flujo de recuperación de contraseña.
+    val contrasenaTemporal: String? = null,
+    val errorRecuperacion: String? = null,
+    val debeCambiarContrasena: Boolean = false,
+    val errorCambioContrasena: String? = null
 )
 
 class AuthViewModel(
@@ -37,14 +42,19 @@ class AuthViewModel(
             _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
             when (val resultado = usuarioRepository.login(rut, contrasena, hayInternet)) {
                 is Resultado.Exito -> {
+                    val requiereCambio = resultado.datos.debeCambiarContrasena
                     _uiState.update {
                         it.copy(
                             cargando = false,
                             usuarioLogueado = resultado.datos,
-                            mensajeExito = "Bienvenido ${resultado.datos.nombre}"
+                            debeCambiarContrasena = requiereCambio,
+                            mensajeExito = if (requiereCambio) null else "Bienvenido ${resultado.datos.nombre}"
                         )
                     }
-                    onExito()
+                    // Si la clave es temporal, MainActivity muestra el cambio obligatorio.
+                    if (!requiereCambio) {
+                        onExito()
+                    }
                 }
                 is Resultado.Error -> {
                     _uiState.update {
@@ -94,6 +104,86 @@ class AuthViewModel(
                             mensajeError = resultado.mensaje
                         )
                     }
+                }
+                is Resultado.Cargando -> {}
+            }
+        }
+    }
+
+    fun recuperarContrasena(rut: String, hayInternet: Boolean) {
+        if (rut.isBlank()) {
+            _uiState.update { it.copy(errorRecuperacion = "Ingresa tu RUT.", contrasenaTemporal = null) }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, errorRecuperacion = null, contrasenaTemporal = null) }
+            when (val resultado = usuarioRepository.recuperarContrasena(rut.trim(), hayInternet)) {
+                is Resultado.Exito -> _uiState.update {
+                    it.copy(cargando = false, contrasenaTemporal = resultado.datos)
+                }
+                is Resultado.Error -> _uiState.update {
+                    it.copy(cargando = false, errorRecuperacion = resultado.mensaje)
+                }
+                is Resultado.Cargando -> {}
+            }
+        }
+    }
+
+    fun limpiarRecuperacion() {
+        _uiState.update { it.copy(contrasenaTemporal = null, errorRecuperacion = null) }
+    }
+
+    fun cambiarContrasena(
+        contrasenaActual: String,
+        contrasenaNueva: String,
+        confirmacion: String,
+        hayInternet: Boolean,
+        onExito: () -> Unit = {}
+    ) {
+        val usuarioActual = _uiState.value.usuarioLogueado
+        if (usuarioActual == null) {
+            _uiState.update { it.copy(errorCambioContrasena = "No hay un usuario con sesión activa.") }
+            return
+        }
+
+        val error = when {
+            contrasenaActual.isBlank() || contrasenaNueva.isBlank() || confirmacion.isBlank() ->
+                "Completa todos los campos."
+            contrasenaNueva.length < 8 ->
+                "La nueva contraseña debe tener al menos 8 caracteres."
+            contrasenaNueva != confirmacion ->
+                "Las contraseñas no coinciden."
+            else -> null
+        }
+        if (error != null) {
+            _uiState.update { it.copy(errorCambioContrasena = error) }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, errorCambioContrasena = null, mensajeExito = null) }
+            val resultado = usuarioRepository.cambiarContrasena(
+                usuarioActual.rut,
+                contrasenaActual,
+                contrasenaNueva,
+                hayInternet
+            )
+            when (resultado) {
+                is Resultado.Exito -> {
+                    _uiState.update {
+                        it.copy(
+                            cargando = false,
+                            usuarioLogueado = resultado.datos,
+                            debeCambiarContrasena = false,
+                            contrasenaTemporal = null,
+                            mensajeExito = "Contraseña actualizada"
+                        )
+                    }
+                    onExito()
+                }
+                is Resultado.Error -> _uiState.update {
+                    it.copy(cargando = false, errorCambioContrasena = resultado.mensaje)
                 }
                 is Resultado.Cargando -> {}
             }

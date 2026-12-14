@@ -135,4 +135,116 @@ class AuthViewModelTest {
         assertNull(viewModel.uiState.value.mensajeError)
         assertNull(viewModel.uiState.value.mensajeExito)
     }
+
+    @Test
+    fun `login con clave temporal marca cambio obligatorio y no navega`() = runTest {
+        val usuarioTemporal = usuarioEjemplo.copy(debeCambiarContrasena = true)
+        coEvery { usuarioRepository.login(any(), any(), true) } returns Resultado.Exito(usuarioTemporal)
+
+        var exitoLlamado = false
+        viewModel.login("12.345.678-9", "Temporal1", hayInternet = true) { exitoLlamado = true }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.debeCambiarContrasena)
+        assertFalse(exitoLlamado)
+        assertEquals(usuarioTemporal, viewModel.uiState.value.usuarioLogueado)
+    }
+
+    @Test
+    fun `recuperarContrasena exitoso guarda la clave temporal en el estado`() = runTest {
+        coEvery { usuarioRepository.recuperarContrasena("12.345.678-9", true) } returns
+            Resultado.Exito("Abc123XyZ9")
+
+        viewModel.recuperarContrasena("12.345.678-9", hayInternet = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Abc123XyZ9", viewModel.uiState.value.contrasenaTemporal)
+        assertNull(viewModel.uiState.value.errorRecuperacion)
+    }
+
+    @Test
+    fun `recuperarContrasena con RUT vacio no llama al repositorio`() = runTest {
+        viewModel.recuperarContrasena("", hayInternet = true)
+
+        assertEquals("Ingresa tu RUT.", viewModel.uiState.value.errorRecuperacion)
+        coVerify(exactly = 0) { usuarioRepository.recuperarContrasena(any(), any()) }
+    }
+
+    @Test
+    fun `recuperarContrasena con error guarda el mensaje`() = runTest {
+        coEvery { usuarioRepository.recuperarContrasena(any(), any()) } returns
+            Resultado.Error("No existe un usuario con ese RUT")
+
+        viewModel.recuperarContrasena("no-existe", hayInternet = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("No existe un usuario con ese RUT", viewModel.uiState.value.errorRecuperacion)
+        assertNull(viewModel.uiState.value.contrasenaTemporal)
+    }
+
+    @Test
+    fun `cambiarContrasena exitoso limpia la bandera y llama callback`() = runTest {
+        coEvery { usuarioRepository.login(any(), any(), any()) } returns
+            Resultado.Exito(usuarioEjemplo.copy(debeCambiarContrasena = true))
+        viewModel.login("12.345.678-9", "123456", hayInternet = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val actualizado = usuarioEjemplo.copy(contrasena = "nuevaClave1", debeCambiarContrasena = false)
+        coEvery {
+            usuarioRepository.cambiarContrasena("12.345.678-9", "123456", "nuevaClave1", true)
+        } returns Resultado.Exito(actualizado)
+
+        var exitoLlamado = false
+        viewModel.cambiarContrasena("123456", "nuevaClave1", "nuevaClave1", hayInternet = true) {
+            exitoLlamado = true
+        }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.debeCambiarContrasena)
+        assertEquals("nuevaClave1", viewModel.uiState.value.usuarioLogueado?.contrasena)
+        assertTrue(exitoLlamado)
+    }
+
+    @Test
+    fun `cambiarContrasena con confirmacion distinta no llama al repositorio`() = runTest {
+        coEvery { usuarioRepository.login(any(), any(), any()) } returns Resultado.Exito(usuarioEjemplo)
+        viewModel.login("12.345.678-9", "123456", hayInternet = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.cambiarContrasena("123456", "nuevaClave1", "otraClave1", hayInternet = true)
+
+        assertEquals("Las contraseñas no coinciden.", viewModel.uiState.value.errorCambioContrasena)
+        coVerify(exactly = 0) { usuarioRepository.cambiarContrasena(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `cambiarContrasena con nueva clave corta no llama al repositorio`() = runTest {
+        coEvery { usuarioRepository.login(any(), any(), any()) } returns Resultado.Exito(usuarioEjemplo)
+        viewModel.login("12.345.678-9", "123456", hayInternet = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.cambiarContrasena("123456", "corta", "corta", hayInternet = true)
+
+        assertEquals(
+            "La nueva contraseña debe tener al menos 8 caracteres.",
+            viewModel.uiState.value.errorCambioContrasena
+        )
+        coVerify(exactly = 0) { usuarioRepository.cambiarContrasena(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `cambiarContrasena con error del repositorio guarda el mensaje`() = runTest {
+        coEvery { usuarioRepository.login(any(), any(), any()) } returns Resultado.Exito(usuarioEjemplo)
+        viewModel.login("12.345.678-9", "123456", hayInternet = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coEvery { usuarioRepository.cambiarContrasena(any(), any(), any(), any()) } returns
+            Resultado.Error("La contraseña actual no coincide")
+
+        viewModel.cambiarContrasena("incorrecta", "nuevaClave1", "nuevaClave1", hayInternet = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("La contraseña actual no coincide", viewModel.uiState.value.errorCambioContrasena)
+        assertFalse(viewModel.uiState.value.debeCambiarContrasena)
+    }
 }

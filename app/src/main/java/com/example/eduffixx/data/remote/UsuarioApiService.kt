@@ -1,6 +1,9 @@
 package com.example.eduffixx.data.remote
 
+import com.example.eduffixx.data.remote.dto.CambiarContrasenaRequest
 import com.example.eduffixx.data.remote.dto.LoginRequest
+import com.example.eduffixx.data.remote.dto.RecuperarContrasenaRequest
+import com.example.eduffixx.data.remote.dto.RecuperarContrasenaResponse
 import com.example.eduffixx.data.remote.dto.UsuarioDto
 import retrofit2.Response
 import retrofit2.http.*
@@ -12,6 +15,15 @@ interface UsuarioApiService {
 
     @POST("api/usuarios")
     suspend fun registrar(@Body usuario: UsuarioDto): Response<UsuarioDto>
+
+    @POST("api/usuarios/recuperar")
+    suspend fun recuperarContrasena(@Body request: RecuperarContrasenaRequest): Response<RecuperarContrasenaResponse>
+
+    @PUT("api/usuarios/{rut}/contrasena")
+    suspend fun cambiarContrasena(
+        @Path("rut") rut: String,
+        @Body request: CambiarContrasenaRequest
+    ): Response<UsuarioDto>
 
     @GET("api/usuarios/{rut}")
     suspend fun obtenerPorRut(@Path("rut") rut: String): Response<UsuarioDto>
