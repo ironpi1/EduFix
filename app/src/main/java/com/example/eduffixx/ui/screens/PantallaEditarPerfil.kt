@@ -1,10 +1,5 @@
 package com.example.eduffixx.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,11 +8,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.eduffixx.data.model.RolUsuario
+import com.example.eduffixx.ui.components.IconoEstadoCampo
+import com.example.eduffixx.ui.components.MensajeErrorCampo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,13 +23,15 @@ fun PantallaEditarPerfil(
     nombreActual: String,
     rolUsuario: String,
     cargando: Boolean = false,
-    onGuardarCambios: (nuevoNombre: String, nuevaContrasena: String) -> Unit,
-    onVolver: () -> Unit = {}
+    errores: Map<String, String> = emptyMap(),
+    camposValidados: Set<String> = emptySet(),
+    onGuardarCambios: (nuevoNombre: String, nuevaContrasena: String, confirmacion: String) -> Unit,
+    onVolver: () -> Unit = {},
+    onLimpiarError: (String) -> Unit = {}
 ) {
     var nombre by remember(nombreActual) { mutableStateOf(nombreActual) }
     var contrasena by remember { mutableStateOf("") }
     var confirmarContrasena by remember { mutableStateOf("") }
-    var errorMensaje by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -55,14 +54,18 @@ fun PantallaEditarPerfil(
                 .padding(innerPadding)
                 .padding(24.dp)
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            val errorNombre = errores["nombre"]
+            val errorContrasena = errores["contrasena"]
+            val errorConfirmacion = errores["confirmacion"]
+
             Text(
                 text = "Modificar Datos de Usuario",
-                fontSize = 20.sp,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary
             )
 
@@ -90,26 +93,45 @@ fun PantallaEditarPerfil(
                 value = nombre,
                 onValueChange = {
                     nombre = it
-                    errorMensaje = ""
+                    onLimpiarError("nombre")
                 },
                 label = { Text("Nombre Completo") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !cargando
+                enabled = !cargando,
+                isError = errorNombre != null,
+                supportingText = { MensajeErrorCampo(errorNombre) },
+                trailingIcon = {
+                    IconoEstadoCampo(nombre, errorNombre, "nombre" in camposValidados)
+                }
             )
 
             OutlinedTextField(
                 value = contrasena,
                 onValueChange = {
                     contrasena = it
-                    errorMensaje = ""
+                    onLimpiarError("contrasena")
+                    onLimpiarError("confirmacion")
                 },
                 label = { Text("Nueva Contraseña (dejar en blanco para no cambiar)") },
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Next
+                ),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !cargando
+                enabled = !cargando,
+                isError = errorContrasena != null,
+                supportingText = { MensajeErrorCampo(errorContrasena) },
+                trailingIcon = {
+                    IconoEstadoCampo(
+                        contrasena,
+                        errorContrasena,
+                        "contrasena" in camposValidados
+                    )
+                }
             )
 
             if (contrasena.isNotEmpty()) {
@@ -117,26 +139,26 @@ fun PantallaEditarPerfil(
                     value = confirmarContrasena,
                     onValueChange = {
                         confirmarContrasena = it
-                        errorMensaje = ""
+                        onLimpiarError("confirmacion")
                     },
                     label = { Text("Confirmar Nueva Contraseña") },
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    enabled = !cargando
-                )
-            }
-
-            AnimatedVisibility(
-                visible = errorMensaje.isNotEmpty(),
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Text(
-                    text = errorMensaje,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
+                    enabled = !cargando,
+                    isError = errorConfirmacion != null,
+                    supportingText = { MensajeErrorCampo(errorConfirmacion) },
+                    trailingIcon = {
+                        IconoEstadoCampo(
+                            confirmarContrasena,
+                            errorConfirmacion,
+                            "confirmacion" in camposValidados
+                        )
+                    }
                 )
             }
 
@@ -144,21 +166,7 @@ fun PantallaEditarPerfil(
 
             Button(
                 onClick = {
-                    val nombreLimpio = nombre.trim()
-                    when {
-                        nombreLimpio.length < 3 -> {
-                            errorMensaje = "El nombre debe tener al menos 3 caracteres."
-                        }
-                        contrasena.isNotEmpty() && contrasena.length < 6 -> {
-                            errorMensaje = "La nueva contraseña debe tener al menos 6 caracteres."
-                        }
-                        contrasena.isNotEmpty() && contrasena != confirmarContrasena -> {
-                            errorMensaje = "Las contraseñas no coinciden."
-                        }
-                        else -> {
-                            onGuardarCambios(nombreLimpio, contrasena.trim())
-                        }
-                    }
+                    onGuardarCambios(nombre.trim(), contrasena.trim(), confirmarContrasena)
                 },
                 enabled = !cargando,
                 modifier = Modifier.fillMaxWidth()

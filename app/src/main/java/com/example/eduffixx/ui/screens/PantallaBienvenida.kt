@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -12,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,7 +32,7 @@ fun PantallaBienvenida(
             CenterAlignedTopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 title = { Text("EduFix - Escuela Básica Escritora Marcela Paz") }
             )
@@ -45,7 +46,8 @@ fun PantallaBienvenida(
                 modifier = Modifier
                     .padding(innerPadding)
                     .padding(32.dp)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -64,7 +66,7 @@ fun PantallaBienvenida(
                     ) {
                         Text(
                             text = "Bienvenido a EduFix",
-                            fontSize = 26.sp,
+                            style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
                             textAlign = TextAlign.Center
@@ -74,7 +76,7 @@ fun PantallaBienvenida(
 
                         Text(
                             text = "Plataforma oficial de la Escuela Básica Escritora Marcela Paz para la gestión, reporte y seguimiento de incidencias e infraestructura.",
-                            fontSize = 15.sp,
+                            style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
@@ -89,7 +91,7 @@ fun PantallaBienvenida(
                         .fillMaxWidth()
                         .height(50.dp)
                 ) {
-                    Text("Iniciar Sesión", fontSize = 16.sp)
+                    Text("Iniciar Sesión")
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -100,7 +102,7 @@ fun PantallaBienvenida(
                         .fillMaxWidth()
                         .height(50.dp)
                 ) {
-                    Text("Registrarse", fontSize = 16.sp)
+                    Text("Registrarse")
                 }
             }
         }

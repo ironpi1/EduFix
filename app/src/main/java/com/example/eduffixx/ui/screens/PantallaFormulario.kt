@@ -13,6 +13,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,9 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
+import com.example.eduffixx.ui.components.IconoEstadoCampo
+import com.example.eduffixx.ui.components.MensajeErrorCampo
 import java.io.File
 import java.io.FileOutputStream
 
@@ -31,8 +35,12 @@ import java.io.FileOutputStream
 @Composable
 fun PantallaFormulario(
     cargando: Boolean = false,
+    hayConexion: Boolean = true,
+    errores: Map<String, String> = emptyMap(),
+    camposValidados: Set<String> = emptySet(),
     onEnviarTicket: (titulo: String, ubicacion: String, descripcion: String, imagenUri: String?) -> Unit,
-    onVolver: () -> Unit = {}
+    onVolver: () -> Unit = {},
+    onLimpiarError: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     var titulo by remember { mutableStateOf("") }
@@ -40,7 +48,6 @@ fun PantallaFormulario(
     var descripcion by remember { mutableStateOf("") }
     var imagenUriGuardada by remember { mutableStateOf<String?>(null) }
     var fotoTemporalUri by remember { mutableStateOf<Uri?>(null) }
-    var errorMensaje by remember { mutableStateOf("") }
 
     val launcherGaleria = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -77,15 +84,20 @@ fun PantallaFormulario(
         Column(
             modifier = Modifier
                 .padding(innerPadding)
-                .padding(16.dp)
+                .padding(24.dp)
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            val errorTitulo = errores["titulo"]
+            val errorUbicacion = errores["ubicacion"]
+            val errorDescripcion = errores["descripcion"]
+
             Text(
                 text = "Formulario de Reporte de Daños",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary
             )
 
@@ -95,44 +107,84 @@ fun PantallaFormulario(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            AnimatedVisibility(
+                visible = !hayConexion,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Sin conexión: el reporte se guardará en el teléfono y se enviará automáticamente al reconectar.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = titulo,
                 onValueChange = {
                     titulo = it
-                    if (errorMensaje.isNotEmpty()) errorMensaje = ""
+                    onLimpiarError("titulo")
                 },
                 label = { Text("Título del problema") },
                 placeholder = { Text("Ej: Silla rota, Ventana quebrada") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !cargando
+                enabled = !cargando,
+                isError = errorTitulo != null,
+                supportingText = { MensajeErrorCampo(errorTitulo) },
+                trailingIcon = {
+                    IconoEstadoCampo(titulo, errorTitulo, "titulo" in camposValidados)
+                }
             )
 
             OutlinedTextField(
                 value = ubicacion,
                 onValueChange = {
                     ubicacion = it
-                    if (errorMensaje.isNotEmpty()) errorMensaje = ""
+                    onLimpiarError("ubicacion")
                 },
                 label = { Text("Ubicación en el colegio") },
                 placeholder = { Text("Ej: Sala 4B, Patio principal, Baños 1er piso") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !cargando
+                enabled = !cargando,
+                isError = errorUbicacion != null,
+                supportingText = { MensajeErrorCampo(errorUbicacion) },
+                trailingIcon = {
+                    IconoEstadoCampo(ubicacion, errorUbicacion, "ubicacion" in camposValidados)
+                }
             )
 
             OutlinedTextField(
                 value = descripcion,
                 onValueChange = {
                     descripcion = it
-                    if (errorMensaje.isNotEmpty()) errorMensaje = ""
+                    onLimpiarError("descripcion")
                 },
                 label = { Text("Descripción del problema") },
                 placeholder = { Text("Describe en detalle la deficiencia o daño observado...") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 4,
                 maxLines = 6,
-                enabled = !cargando
+                enabled = !cargando,
+                isError = errorDescripcion != null,
+                supportingText = { MensajeErrorCampo(errorDescripcion) },
+                trailingIcon = {
+                    IconoEstadoCampo(
+                        descripcion,
+                        errorDescripcion,
+                        "descripcion" in camposValidados
+                    )
+                }
             )
 
             Row(
@@ -176,30 +228,16 @@ fun PantallaFormulario(
                 )
             }
 
-            AnimatedVisibility(
-                visible = errorMensaje.isNotEmpty(),
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Text(
-                    text = errorMensaje,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
             Spacer(modifier = Modifier.height(8.dp))
+
             Button(
                 onClick = {
-                    if (titulo.isBlank() || ubicacion.isBlank() || descripcion.isBlank()) {
-                        errorMensaje = "Por favor, completa todos los campos."
-                    } else {
-                        onEnviarTicket(
-                            titulo.trim(),
-                            ubicacion.trim(),
-                            descripcion.trim(),
-                            imagenUriGuardada
-                        )
-                    }
+                    onEnviarTicket(
+                        titulo.trim(),
+                        ubicacion.trim(),
+                        descripcion.trim(),
+                        imagenUriGuardada
+                    )
                 },
                 enabled = !cargando,
                 modifier = Modifier.fillMaxWidth()
