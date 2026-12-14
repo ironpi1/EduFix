@@ -309,6 +309,18 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             },
                                             onVolver = {
+                                Pantalla.FORMULARIO -> {
+                                    PantallaFormulario(
+                                        cargando = ticketState.cargando,
+                                        onEnviarTicket = { titulo, ubicacion, descripcion, imagenUri ->
+                                            ticketViewModel.crearTicket(
+                                                context = applicationContext,
+                                                titulo = titulo,
+                                                ubicacion = ubicacion,
+                                                descripcion = descripcion,
+                                                imagenUri = imagenUri,
+                                                hayInternet = hayInternet
+                                            ) {
                                                 pantallaActual = Pantalla.LISTA
                                             },
                                             onLimpiarError = ticketViewModel::limpiarError
