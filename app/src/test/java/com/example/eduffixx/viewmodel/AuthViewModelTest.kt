@@ -30,6 +30,7 @@ class AuthViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         usuarioRepository = mockk(relaxed = true)
+        coEvery { usuarioRepository.obtenerSesionGuardada() } returns null
         viewModel = AuthViewModel(usuarioRepository)
     }
 
@@ -47,6 +48,17 @@ class AuthViewModelTest {
         assertNull(state.mensajeExito)
         assertTrue(state.errores.isEmpty())
         assertTrue(state.camposValidados.isEmpty())
+    }
+
+    @Test
+    fun `inicializacion restaura la sesion guardada si existe`() = runTest {
+        val repo: UsuarioRepository = mockk(relaxed = true)
+        coEvery { repo.obtenerSesionGuardada() } returns usuarioEjemplo
+        val vm = AuthViewModel(repo)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(usuarioEjemplo, vm.uiState.value.usuarioLogueado)
+        assertFalse(vm.uiState.value.verificandoSesion)
     }
 
     @Test

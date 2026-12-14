@@ -13,6 +13,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -115,11 +116,14 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    LaunchedEffect(authState.usuarioLogueado?.rut, authState.usuarioLogueado?.rol) {
+                    LaunchedEffect(authState.usuarioLogueado, authState.verificandoSesion) {
                         val usuario = authState.usuarioLogueado
-                        if (usuario != null) {
+                        if (!authState.verificandoSesion && usuario != null) {
                             ticketViewModel.configurarSesion(usuario.rut, usuario.rol)
                             ticketViewModel.actualizarConexionYRefrescar(hayInternet)
+                            if (pantallaActual == Pantalla.BIENVENIDA || pantallaActual == Pantalla.LOGIN) {
+                                pantallaActual = Pantalla.LISTA
+                            }
                         }
                     }
 
@@ -154,16 +158,25 @@ class MainActivity : ComponentActivity() {
                     Scaffold(
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                         containerColor = MaterialTheme.colorScheme.background
-                    ) { _ ->
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            AnimatedContent(
-                                targetState = pantallaActual,
-                                transitionSpec = {
-                                    (fadeIn() + slideInHorizontally { width -> width / 3 }) togetherWith
-                                        (fadeOut() + slideOutHorizontally { width -> -width / 3 })
-                                },
-                                label = "TransiciónPantalla"
-                            ) { pantalla ->
+                    ) { paddingValues ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues)
+                        ) {
+                            if (authState.verificandoSesion) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                            } else {
+                                AnimatedContent(
+                                    targetState = pantallaActual,
+                                    transitionSpec = {
+                                        (fadeIn() + slideInHorizontally { width -> width / 3 }) togetherWith
+                                            (fadeOut() + slideOutHorizontally { width -> -width / 3 })
+                                    },
+                                    label = "TransiciónPantalla"
+                                ) { pantalla ->
                                 when (pantalla) {
                                     Pantalla.BIENVENIDA -> {
                                         PantallaBienvenida(
@@ -348,8 +361,9 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                        }
 
-                            if (authState.cargando || ticketState.cargando) {
+                        if (authState.cargando || ticketState.cargando) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.align(Alignment.Center)
                                 )

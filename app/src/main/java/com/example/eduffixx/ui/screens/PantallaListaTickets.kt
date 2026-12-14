@@ -22,6 +22,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import com.example.eduffixx.data.model.RolUsuario
 import coil.compose.AsyncImage
 import com.example.eduffixx.data.model.Ticket
@@ -43,22 +45,48 @@ fun PantallaListaTickets(
     onCerrarSesion: () -> Unit = {}
 ) {
     val rolUsuario = RolUsuario.desdeString(rol)
+    var menuExpandido by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Escuela Básica Escritora Marcela Paz - Reportes") },
                 actions = {
-                    if (rolUsuario.puedeGestionarUsuarios()) {
-                        TextButton(onClick = onIrAGestionUsuarios) {
-                            Text("Usuarios")
+                    Box {
+                        IconButton(onClick = { menuExpandido = true }) {
+                            Icon(
+                                imageVector = Icons.Default.AccountCircle,
+                                contentDescription = "Menú de usuario"
+                            )
                         }
-                    }
-                    TextButton(onClick = onIrAEditarPerfil) {
-                        Text("Perfil")
-                    }
-                    TextButton(onClick = onCerrarSesion) {
-                        Text("Salir")
+                        DropdownMenu(
+                            expanded = menuExpandido,
+                            onDismissRequest = { menuExpandido = false }
+                        ) {
+                            if (rolUsuario.puedeGestionarUsuarios()) {
+                                DropdownMenuItem(
+                                    text = { Text("Usuarios") },
+                                    onClick = {
+                                        menuExpandido = false
+                                        onIrAGestionUsuarios()
+                                    }
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text("Perfil") },
+                                onClick = {
+                                    menuExpandido = false
+                                    onIrAEditarPerfil()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Cerrar Sesión") },
+                                onClick = {
+                                    menuExpandido = false
+                                    onCerrarSesion()
+                                }
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

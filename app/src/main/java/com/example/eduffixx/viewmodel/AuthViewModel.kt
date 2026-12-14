@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 
 data class AuthUiState(
     val usuarioLogueado: Usuario? = null,
+    val verificandoSesion: Boolean = true,
     val cargando: Boolean = false,
     val mensajeError: String? = null,
     val mensajeExito: String? = null,
@@ -34,6 +35,22 @@ class AuthViewModel(
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    init {
+        comprobarSesionGuardada()
+    }
+
+    fun comprobarSesionGuardada() {
+        viewModelScope.launch {
+            val usuarioGuardado = usuarioRepository.obtenerSesionGuardada()
+            _uiState.update {
+                it.copy(
+                    usuarioLogueado = usuarioGuardado,
+                    verificandoSesion = false
+                )
+            }
+        }
+    }
 
     private fun registrarValidacion(errores: Map<String, String>, campos: Set<String>) {
         _uiState.update {
@@ -326,7 +343,7 @@ class AuthViewModel(
     fun cerrarSesion() {
         viewModelScope.launch {
             usuarioRepository.cerrarSesion()
-            _uiState.update { AuthUiState() }
+            _uiState.update { AuthUiState(verificandoSesion = false) }
         }
     }
 
