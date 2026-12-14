@@ -162,10 +162,23 @@ fun PantallaListaTickets(
                             Text("Resumen de reportes", style = MaterialTheme.typography.titleSmall)
                             Spacer(modifier = Modifier.height(8.dp))
                             AnimatedContent(targetState = Triple(pendientes, enProceso, resueltos), label = "resumen") { (p, e, r) ->
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Pendientes: $p")
-                                    Text("En proceso: $e")
-                                    Text("Resueltos: $r")
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Pendientes", style = MaterialTheme.typography.labelSmall)
+                                        Text("$p", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("En proceso", style = MaterialTheme.typography.labelSmall)
+                                        Text("$e", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.tertiary)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Resueltos", style = MaterialTheme.typography.labelSmall)
+                                        Text("$r", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
                             }
                         }
@@ -222,6 +235,7 @@ fun PantallaListaTickets(
                 } else {
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 88.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         items(tickets, key = { it.id }) { ticket ->
@@ -244,6 +258,7 @@ fun PantallaListaTickets(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CardTicket(
     ticket: Ticket,
@@ -322,10 +337,10 @@ fun CardTicket(
 
                     if (puedeCambiarEstado || puedeEliminarTicket) {
                         Spacer(modifier = Modifier.height(4.dp))
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             if (puedeEliminarTicket) {
                                 OutlinedButton(
@@ -339,17 +354,20 @@ fun CardTicket(
                             }
 
                             if (puedeCambiarEstado) {
-                                if (puedeEliminarTicket) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                }
                                 if (ticket.estado != "Pendiente") {
-                                    TextButton(onClick = { onCambiarEstado("Pendiente") }) { Text("Pendiente") }
+                                    OutlinedButton(onClick = { onCambiarEstado("Pendiente") }) {
+                                        Text("Pendiente")
+                                    }
                                 }
                                 if (ticket.estado != "En proceso") {
-                                    TextButton(onClick = { onCambiarEstado("En proceso") }) { Text("En proceso") }
+                                    FilledTonalButton(onClick = { onCambiarEstado("En proceso") }) {
+                                        Text("En proceso")
+                                    }
                                 }
                                 if (ticket.estado != "Resuelto") {
-                                    TextButton(onClick = { onCambiarEstado("Resuelto") }) { Text("Resuelto") }
+                                    Button(onClick = { onCambiarEstado("Resuelto") }) {
+                                        Text("Resuelto")
+                                    }
                                 }
                             }
                         }
