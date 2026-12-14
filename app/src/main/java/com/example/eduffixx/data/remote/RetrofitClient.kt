@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    // IP de la máquina anfitriona en la red Wi-Fi local para conectar desde dispositivos físicos y emuladores
+    // URLs públicas de los microservicios desplegados en Render.
     const val USUARIOS_BASE_URL = "https://edufix-back.onrender.com/"
     const val TICKETS_BASE_URL = "https://edufix-back-ticket.onrender.com/"
     const val CLIMA_EXTERNAL_BASE_URL = "https://api.open-meteo.com/"

@@ -9,7 +9,8 @@ data class Usuario(
     val rut: String,
     val nombre: String,
     val contrasena: String,
-    val rol: String
+    val rol: String,
+    val debeCambiarContrasena: Boolean = false
 ) {
     // Convierte el String guardado a objeto de rol (polimorfismo).
     val rolObjeto: RolUsuario

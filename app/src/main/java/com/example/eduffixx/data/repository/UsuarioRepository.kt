@@ -5,7 +5,9 @@ import com.example.eduffixx.data.local.entity.UsuarioLocal
 import com.example.eduffixx.data.model.Usuario
 import com.example.eduffixx.data.remote.RetrofitClient
 import com.example.eduffixx.data.remote.UsuarioApiService
+import com.example.eduffixx.data.remote.dto.CambiarContrasenaRequest
 import com.example.eduffixx.data.remote.dto.LoginRequest
+import com.example.eduffixx.data.remote.dto.RecuperarContrasenaRequest
 import com.example.eduffixx.data.remote.dto.toDto
 
 class UsuarioRepository(
@@ -108,6 +110,72 @@ class UsuarioRepository(
 
     suspend fun cerrarSesion() {
         usuarioLocalDao.cerrarTodasLasSesiones()
+    }
+
+    suspend fun recuperarContrasena(rut: String, hayInternet: Boolean): Resultado<String> {
+        if (!hayInternet) {
+            return Resultado.Error("Requiere conexión a Internet para recuperar la contraseña.")
+        }
+        return try {
+            val response = apiService.recuperarContrasena(RecuperarContrasenaRequest(rut))
+            val cuerpo = response.body()
+            if (response.isSuccessful && cuerpo != null) {
+                Resultado.Exito(cuerpo.contrasenaTemporal)
+            } else {
+                val mensaje = when (response.code()) {
+                    404 -> "No existe un usuario con ese RUT"
+                    else -> "Error al recuperar la contraseña (${response.code()})"
+                }
+                Resultado.Error(mensaje, response.code())
+            }
+        } catch (e: Exception) {
+            Resultado.Error(e.localizedMessage ?: "Error de conexión con el servidor")
+        }
+    }
+
+    suspend fun cambiarContrasena(
+        rut: String,
+        contrasenaActual: String,
+        contrasenaNueva: String,
+        hayInternet: Boolean
+    ): Resultado<Usuario> {
+        if (!hayInternet) {
+            return Resultado.Error("Requiere conexión a Internet para cambiar la contraseña.")
+        }
+        return try {
+            val response = apiService.cambiarContrasena(
+                rut,
+                CambiarContrasenaRequest(contrasenaActual, contrasenaNueva)
+            )
+            val cuerpo = response.body()
+            if (response.isSuccessful && cuerpo != null) {
+                val actualizado = cuerpo.toDomain().copy(
+                    contrasena = contrasenaNueva,
+                    debeCambiarContrasena = false
+                )
+                // Se actualiza la cache para que el login offline use la nueva clave.
+                usuarioLocalDao.guardarUsuario(
+                    UsuarioLocal(
+                        rut = actualizado.rut,
+                        nombre = actualizado.nombre,
+                        contrasena = contrasenaNueva,
+                        rol = actualizado.rol,
+                        esSesionActiva = true
+                    )
+                )
+                Resultado.Exito(actualizado)
+            } else {
+                val mensaje = when (response.code()) {
+                    401 -> "La contraseña actual no coincide"
+                    400 -> "La nueva contraseña debe tener al menos 8 caracteres"
+                    404 -> "Usuario no encontrado"
+                    else -> "Error al cambiar la contraseña (${response.code()})"
+                }
+                Resultado.Error(mensaje, response.code())
+            }
+        } catch (e: Exception) {
+            Resultado.Error(e.localizedMessage ?: "Error de conexión con el servidor")
+        }
     }
 
     suspend fun listarUsuarios(hayInternet: Boolean, rolAdmin: String): Resultado<List<Usuario>> {

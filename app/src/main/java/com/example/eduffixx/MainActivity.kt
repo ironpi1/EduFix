@@ -39,7 +39,9 @@ enum class Pantalla {
     LISTA,
     FORMULARIO,
     EDITAR_PERFIL,
-    GESTION_USUARIOS
+    GESTION_USUARIOS,
+    RECUPERAR_CONTRASENA,
+    CAMBIAR_CONTRASENA
 }
 
 class MainActivity : ComponentActivity() {
@@ -88,6 +90,13 @@ class MainActivity : ComponentActivity() {
                         if (usuario != null) {
                             ticketViewModel.configurarSesion(usuario.rut, usuario.rol)
                             ticketViewModel.actualizarConexionYRefrescar(hayInternet)
+                        }
+                    }
+
+                    // Si entró con clave temporal, se obliga a cambiarla antes de la lista.
+                    LaunchedEffect(authState.debeCambiarContrasena) {
+                        if (authState.debeCambiarContrasena) {
+                            pantallaActual = Pantalla.CAMBIAR_CONTRASENA
                         }
                     }
 
@@ -141,6 +150,47 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onIrARegistro = {
                                             pantallaActual = Pantalla.REGISTRO
+                                        },
+                                        onIrARecuperar = {
+                                            authViewModel.limpiarRecuperacion()
+                                            pantallaActual = Pantalla.RECUPERAR_CONTRASENA
+                                        }
+                                    )
+                                }
+
+                                Pantalla.RECUPERAR_CONTRASENA -> {
+                                    PantallaRecuperarContrasena(
+                                        cargando = authState.cargando,
+                                        hayConexion = hayInternet,
+                                        contrasenaTemporal = authState.contrasenaTemporal,
+                                        mensajeError = authState.errorRecuperacion,
+                                        onRecuperar = { rut ->
+                                            authViewModel.recuperarContrasena(rut, hayInternet)
+                                        },
+                                        onVolver = {
+                                            pantallaActual = Pantalla.LOGIN
+                                        }
+                                    )
+                                }
+
+                                Pantalla.CAMBIAR_CONTRASENA -> {
+                                    PantallaCambiarContrasena(
+                                        cargando = authState.cargando,
+                                        hayConexion = hayInternet,
+                                        mensajeError = authState.errorCambioContrasena,
+                                        onGuardar = { actual, nueva, confirmacion ->
+                                            authViewModel.cambiarContrasena(
+                                                actual,
+                                                nueva,
+                                                confirmacion,
+                                                hayInternet
+                                            ) {
+                                                pantallaActual = Pantalla.LISTA
+                                            }
+                                        },
+                                        onCancelar = {
+                                            authViewModel.cerrarSesion()
+                                            pantallaActual = Pantalla.LOGIN
                                         }
                                     )
                                 }
