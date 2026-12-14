@@ -35,8 +35,7 @@ La aplicación implementa una arquitectura limpia (*Clean Architecture*) estruct
 * **Sincronización Automática con Mutex**: Mediante `NetworkObserver` (`ConnectivityManager.NetworkCallback`), la app detecta cuando se restablece la red y ejecuta la sincronización de pendientes en segundo plano sin duplicar registros.
 * **Consumo de Microservicios**: Conexión vía **Retrofit2 + Gson** a microservicios Spring Boot independientes.
 * **API Externa Integrada**: Consulta en vivo de la temperatura en San Bernardo mediante la API pública de **Open-Meteo**.
-* **Pruebas Unitarias Robustas**: Cobertura ≥ 80% en lógica de negocio con **JUnit 4, MockK y Kotlin Coroutines Test**.
-
+* **Pruebas Unitarias Robustas**: 123 pruebas unitarias (JUnit 4, MockK, Coroutines Test). Cobertura de líneas (JaCoCo): **88.80%** en `viewmodel` y **85.16%** en `data.repository` (ambos ≥ 80%).
 ---
 
 ## 🛠️ Estructura del Código (`com.example.eduffixx`)
@@ -132,9 +131,9 @@ Inicia los microservicios de Usuarios y Tickets en tu entorno Spring Boot (asegu
 
 ---
 
-## 🧪 Pruebas Unitarias y Cobertura (≥ 80%)
+## Pruebas Unitarias y Cobertura
 
-El proyecto cuenta con **49 pruebas unitarias automatizadas** que cubren el 100% de los escenarios de éxito, errores de red y sincronización offline.
+El proyecto cuenta con **123 pruebas unitarias** (`@Test`) en `app/src/test` (8 archivos), ejecutadas con JUnit 4 + MockK + Coroutines Test. Cobertura de **líneas** medida con JaCoCo (reporte `:app:jacocoTestReport`): **viewmodel 88.80%** (349 cubiertas / 393 líneas, paquete `com.example.eduffixx.viewmodel`) y **data.repository 85.16%** (241 cubiertas / 283 líneas, paquete `com.example.eduffixx.data.repository`).
 
 ### Ejecutar las Pruebas Unitarias:
 En la terminal de Android Studio (PowerShell):
@@ -151,15 +150,32 @@ El reporte HTML navegable se generará en:
 
 ---
 
-## 🔑 Generación de APK Firmado (Release)
+## Generación de APK Firmado (Release)
 
-Para generar el APK de producción firmado con un almacén de claves (`.jks`):
+La firma de `release` se configura en `app/build.gradle.kts` con `signingConfigs`, leyendo las claves desde `local.properties` (archivo local, **no versionado**). Si las claves no existen, el build `release` compila sin firma y `debug` no cambia.
 
-1. En Android Studio, ve a **Build > Generate Signed Bundle / APK...**
-2. Selecciona **APK** y haz clic en **Next**.
-3. Selecciona o crea tu archivo `.jks` (Key Store).
-4. Elige el build variant **release** y haz clic en **Create**.
-5. El APK firmado se generará en la carpeta `release/app-release.apk`.
+Claves esperadas en `local.properties` (sin valores reales):
+
+```properties
+edufix.storeFile=../release/edufix-release.jks
+edufix.storePassword=TU_PASSWORD_DEL_KEYSTORE
+edufix.keyAlias=edufix
+edufix.keyPassword=TU_PASSWORD_DE_LA_CLAVE
+```
+
+- `edufix.storeFile`: ruta relativa al archivo `.jks` (lo genera/entrega el compañero).
+- Las contraseñas y el `.jks` **no** se suben al repositorio.
+
+Para generar el APK firmado (cuando el `.jks` y las claves estén disponibles):
+```powershell
+.\gradlew assembleRelease
+```
+El APK queda en `app/build/outputs/apk/release/`.
+
+Verificación de firma (con `apksigner` del Android SDK):
+```powershell
+apksigner verify --verbose app\build\outputs\apk\release\app-release.apk
+```
 
 ---
 
