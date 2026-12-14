@@ -19,8 +19,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.eduffixx.data.model.RolUsuario
 import coil.compose.AsyncImage
@@ -83,8 +83,11 @@ fun PantallaListaTickets(
                 .padding(innerPadding)
                 .fillMaxSize()
         ) {
-            // Banner modo offline
-            if (!hayConexion) {
+            AnimatedVisibility(
+                visible = !hayConexion,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer,
                     modifier = Modifier.fillMaxWidth()
@@ -172,21 +175,49 @@ fun PantallaListaTickets(
 
                 if (cargando && tickets.isEmpty()) {
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator()
                     }
                 } else if (tickets.isEmpty()) {
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "No hay reportes registrados.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Sin reportes por ahora",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = if (rolUsuario.puedeCrearTicket())
+                                        "Presiona “+ Nuevo Reporte” para registrar la primera incidencia de la escuela."
+                                    else
+                                        "Cuando existan incidencias registradas, aparecerán en esta lista.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     }
                 } else {
                     LazyColumn(
@@ -224,9 +255,9 @@ fun CardTicket(
     var expandido by remember(ticket.id) { mutableStateOf(true) }
     val colorEstado by animateColorAsState(
         targetValue = when (ticket.estado) {
-            "Resuelto" -> Color(0xFF2E7D32)
-            "En proceso" -> Color(0xFFF57C00)
-            else -> Color(0xFFD32F2F)
+            "Resuelto" -> MaterialTheme.colorScheme.primary
+            "En proceso" -> MaterialTheme.colorScheme.tertiary
+            else -> MaterialTheme.colorScheme.error
         },
         animationSpec = tween(durationMillis = 600),
         label = "ColorEstadoTicket"

@@ -7,13 +7,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.example.eduffixx.ui.components.IconoEstadoCampo
+import com.example.eduffixx.ui.components.MensajeErrorCampo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -22,8 +26,11 @@ fun PantallaRecuperarContrasena(
     hayConexion: Boolean = true,
     contrasenaTemporal: String? = null,
     mensajeError: String? = null,
+    errores: Map<String, String> = emptyMap(),
+    camposValidados: Set<String> = emptySet(),
     onRecuperar: (rut: String) -> Unit,
-    onVolver: () -> Unit = {}
+    onVolver: () -> Unit = {},
+    onLimpiarError: (String) -> Unit = {}
 ) {
     var rut by remember { mutableStateOf("") }
 
@@ -48,10 +55,13 @@ fun PantallaRecuperarContrasena(
                 .padding(innerPadding)
                 .padding(24.dp)
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            val errorRut = errores["rut"]
+
             Text(
                 text = "Ingresa tu RUT y el sistema generará una contraseña temporal.",
                 style = MaterialTheme.typography.bodyMedium
@@ -67,12 +77,21 @@ fun PantallaRecuperarContrasena(
 
             OutlinedTextField(
                 value = rut,
-                onValueChange = { rut = it },
+                onValueChange = {
+                    rut = it
+                    onLimpiarError("rut")
+                },
                 label = { Text("RUT") },
-                placeholder = { Text("Ej: 12.345.678-9") },
+                placeholder = { Text("Ej: 12.345.678-5") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !cargando
+                enabled = !cargando,
+                isError = errorRut != null,
+                supportingText = { MensajeErrorCampo(errorRut) },
+                trailingIcon = {
+                    IconoEstadoCampo(rut, errorRut, "rut" in camposValidados)
+                }
             )
 
             AnimatedVisibility(

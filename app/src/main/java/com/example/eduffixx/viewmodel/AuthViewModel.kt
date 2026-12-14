@@ -6,6 +6,7 @@ import com.example.eduffixx.data.model.RolUsuario
 import com.example.eduffixx.data.model.Usuario
 import com.example.eduffixx.data.repository.Resultado
 import com.example.eduffixx.data.repository.UsuarioRepository
+import com.example.eduffixx.util.Validadores
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +19,8 @@ data class AuthUiState(
     val mensajeError: String? = null,
     val mensajeExito: String? = null,
     val usuarios: List<Usuario> = emptyList(),
+    val errores: Map<String, String> = emptyMap(),
+    val camposValidados: Set<String> = emptySet(),
     // Flujo de recuperación de contraseña.
     val contrasenaTemporal: String? = null,
     val errorRecuperacion: String? = null,
@@ -32,14 +35,26 @@ class AuthViewModel(
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
+    private fun registrarValidacion(errores: Map<String, String>, campos: Set<String>) {
+        _uiState.update {
+            it.copy(errores = errores, camposValidados = it.camposValidados + campos)
+        }
+    }
+
     fun login(rut: String, contrasena: String, hayInternet: Boolean, onExito: () -> Unit = {}) {
-        if (rut.isBlank() || contrasena.isBlank()) {
-            _uiState.update { it.copy(mensajeError = "Ingresa tu RUT y contraseña.") }
+        val errores = buildMap {
+            Validadores.validarIdentificadorLogin(rut)?.let { put("rut", it) }
+            Validadores.validarContrasenaObligatoria(contrasena)?.let { put("contrasena", it) }
+        }
+        registrarValidacion(errores, setOf("rut", "contrasena"))
+        if (errores.isNotEmpty()) {
             return
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
+            _uiState.update {
+                it.copy(cargando = true, errores = emptyMap(), mensajeError = null, mensajeExito = null)
+            }
             when (val resultado = usuarioRepository.login(rut, contrasena, hayInternet)) {
                 is Resultado.Exito -> {
                     val requiereCambio = resultado.datos.debeCambiarContrasena
@@ -70,8 +85,13 @@ class AuthViewModel(
     }
 
     fun registrar(nombre: String, rut: String, contrasena: String, rol: String, hayInternet: Boolean, onExito: () -> Unit = {}) {
-        if (nombre.isBlank() || rut.isBlank() || contrasena.isBlank()) {
-            _uiState.update { it.copy(mensajeError = "Por favor, completa todos los campos para registrarte.") }
+        val errores = buildMap {
+            Validadores.validarNombre(nombre)?.let { put("nombre", it) }
+            Validadores.validarRut(rut)?.let { put("rut", it) }
+            Validadores.validarContrasena(contrasena)?.let { put("contrasena", it) }
+        }
+        registrarValidacion(errores, setOf("nombre", "rut", "contrasena"))
+        if (errores.isNotEmpty()) {
             return
         }
 
@@ -84,7 +104,9 @@ class AuthViewModel(
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
+            _uiState.update {
+                it.copy(cargando = true, errores = emptyMap(), mensajeError = null, mensajeExito = null)
+            }
             val nuevoUsuario = Usuario(rut = rut, nombre = nombre, contrasena = contrasena, rol = rolValidado)
             when (val resultado = usuarioRepository.registrar(nuevoUsuario, hayInternet)) {
                 is Resultado.Exito -> {
@@ -111,13 +133,25 @@ class AuthViewModel(
     }
 
     fun recuperarContrasena(rut: String, hayInternet: Boolean) {
-        if (rut.isBlank()) {
-            _uiState.update { it.copy(errorRecuperacion = "Ingresa tu RUT.", contrasenaTemporal = null) }
+        val errorRut = Validadores.validarIdentificadorLogin(rut)
+        registrarValidacion(
+            errores = if (errorRut != null) mapOf("rut" to errorRut) else emptyMap(),
+            campos = setOf("rut")
+        )
+        if (errorRut != null) {
+            _uiState.update { it.copy(errorRecuperacion = null, contrasenaTemporal = null) }
             return
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, errorRecuperacion = null, contrasenaTemporal = null) }
+            _uiState.update {
+                it.copy(
+                    cargando = true,
+                    errores = emptyMap(),
+                    errorRecuperacion = null,
+                    contrasenaTemporal = null
+                )
+            }
             when (val resultado = usuarioRepository.recuperarContrasena(rut.trim(), hayInternet)) {
                 is Resultado.Exito -> _uiState.update {
                     it.copy(cargando = false, contrasenaTemporal = resultado.datos)
@@ -131,7 +165,14 @@ class AuthViewModel(
     }
 
     fun limpiarRecuperacion() {
-        _uiState.update { it.copy(contrasenaTemporal = null, errorRecuperacion = null) }
+        _uiState.update {
+            it.copy(
+                contrasenaTemporal = null,
+                errorRecuperacion = null,
+                errores = emptyMap(),
+                camposValidados = emptySet()
+            )
+        }
     }
 
     fun cambiarContrasena(
@@ -147,22 +188,28 @@ class AuthViewModel(
             return
         }
 
-        val error = when {
-            contrasenaActual.isBlank() || contrasenaNueva.isBlank() || confirmacion.isBlank() ->
-                "Completa todos los campos."
-            contrasenaNueva.length < 8 ->
-                "La nueva contraseña debe tener al menos 8 caracteres."
-            contrasenaNueva != confirmacion ->
-                "Las contraseñas no coinciden."
-            else -> null
+        val errores = buildMap {
+            Validadores.validarContrasenaObligatoria(contrasenaActual)?.let { put("contrasenaActual", it) }
+            Validadores.validarContrasena(contrasenaNueva)?.let { put("contrasenaNueva", it) }
+            Validadores.validarConfirmacion(contrasenaNueva, confirmacion)?.let { put("confirmacion", it) }
         }
-        if (error != null) {
-            _uiState.update { it.copy(errorCambioContrasena = error) }
+        registrarValidacion(
+            errores,
+            setOf("contrasenaActual", "contrasenaNueva", "confirmacion")
+        )
+        if (errores.isNotEmpty()) {
             return
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, errorCambioContrasena = null, mensajeExito = null) }
+            _uiState.update {
+                it.copy(
+                    cargando = true,
+                    errores = emptyMap(),
+                    errorCambioContrasena = null,
+                    mensajeExito = null
+                )
+            }
             val resultado = usuarioRepository.cambiarContrasena(
                 usuarioActual.rut,
                 contrasenaActual,
@@ -190,10 +237,39 @@ class AuthViewModel(
         }
     }
 
-    fun actualizarPerfil(nuevoNombre: String, nuevaContrasena: String, onExito: () -> Unit = {}) {
+    fun actualizarPerfil(
+        nuevoNombre: String,
+        nuevaContrasena: String,
+        confirmacion: String = "",
+        onExito: () -> Unit = {}
+    ) {
         val usuarioActual = _uiState.value.usuarioLogueado ?: return
+
+        val errores = buildMap {
+            Validadores.validarNombre(nuevoNombre)?.let { put("nombre", it) }
+            if (nuevaContrasena.isNotEmpty()) {
+                Validadores.validarContrasena(nuevaContrasena)?.let { put("contrasena", it) }
+                Validadores.validarConfirmacion(nuevaContrasena, confirmacion)?.let {
+                    put("confirmacion", it)
+                }
+            }
+        }
+        val camposValidados = buildSet {
+            add("nombre")
+            if (nuevaContrasena.isNotEmpty()) {
+                add("contrasena")
+                add("confirmacion")
+            }
+        }
+        registrarValidacion(errores, camposValidados)
+        if (errores.isNotEmpty()) {
+            return
+        }
+
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
+            _uiState.update {
+                it.copy(cargando = true, errores = emptyMap(), mensajeError = null, mensajeExito = null)
+            }
             val contrasenaFinal = if (nuevaContrasena.isBlank()) usuarioActual.contrasena else nuevaContrasena
             val usuarioActualizado = usuarioActual.copy(nombre = nuevoNombre, contrasena = contrasenaFinal)
             when (val resultado = usuarioRepository.actualizarPerfil(usuarioActual.rut, usuarioActualizado)) {
@@ -252,6 +328,19 @@ class AuthViewModel(
             usuarioRepository.cerrarSesion()
             _uiState.update { AuthUiState() }
         }
+    }
+
+    fun limpiarError(campo: String) {
+        _uiState.update {
+            it.copy(
+                errores = it.errores - campo,
+                camposValidados = it.camposValidados - campo
+            )
+        }
+    }
+
+    fun limpiarErrores() {
+        _uiState.update { it.copy(errores = emptyMap(), camposValidados = emptySet()) }
     }
 
     fun limpiarMensajes() {

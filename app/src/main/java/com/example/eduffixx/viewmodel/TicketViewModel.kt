@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.eduffixx.data.model.RolUsuario
 import com.example.eduffixx.data.model.Ticket
 import com.example.eduffixx.data.repository.TicketRepository
+import com.example.eduffixx.util.Validadores
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +18,9 @@ data class TicketUiState(
     val cargando: Boolean = false,
     val hayConexion: Boolean = true,
     val mensajeError: String? = null,
-    val mensajeExito: String? = null
+    val mensajeExito: String? = null,
+    val errores: Map<String, String> = emptyMap(),
+    val camposValidados: Set<String> = emptySet()
 )
 
 class TicketViewModel(
@@ -63,13 +66,25 @@ class TicketViewModel(
         hayInternet: Boolean,
         onExito: () -> Unit = {}
     ) {
-        if (titulo.isBlank() || ubicacion.isBlank() || descripcion.isBlank()) {
-            _uiState.update { it.copy(mensajeError = "Por favor, completa todos los campos.") }
+        val errores = buildMap {
+            Validadores.validarTitulo(titulo)?.let { put("titulo", it) }
+            Validadores.validarUbicacion(ubicacion)?.let { put("ubicacion", it) }
+            Validadores.validarDescripcion(descripcion)?.let { put("descripcion", it) }
+        }
+        _uiState.update {
+            it.copy(
+                errores = errores,
+                camposValidados = it.camposValidados + setOf("titulo", "ubicacion", "descripcion")
+            )
+        }
+        if (errores.isNotEmpty()) {
             return
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true, mensajeError = null, mensajeExito = null) }
+            _uiState.update {
+                it.copy(cargando = true, errores = emptyMap(), mensajeError = null, mensajeExito = null)
+            }
             val nuevoTicket = Ticket(
                 titulo = titulo,
                 ubicacion = ubicacion,
@@ -99,6 +114,19 @@ class TicketViewModel(
             ticketRepository.eliminarTicket(id, hayInternet, rutActual, rolActual)
             _uiState.update { it.copy(mensajeExito = "Reporte eliminado") }
         }
+    }
+
+    fun limpiarError(campo: String) {
+        _uiState.update {
+            it.copy(
+                errores = it.errores - campo,
+                camposValidados = it.camposValidados - campo
+            )
+        }
+    }
+
+    fun limpiarErrores() {
+        _uiState.update { it.copy(errores = emptyMap(), camposValidados = emptySet()) }
     }
 
     fun limpiarMensajes() {

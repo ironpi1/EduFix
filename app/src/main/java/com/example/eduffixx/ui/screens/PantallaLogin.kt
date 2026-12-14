@@ -1,39 +1,40 @@
 package com.example.eduffixx.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.eduffixx.ui.components.IconoEstadoCampo
+import com.example.eduffixx.ui.components.MensajeErrorCampo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaLogin(
     cargando: Boolean = false,
+    errores: Map<String, String> = emptyMap(),
+    camposValidados: Set<String> = emptySet(),
     onIngresar: (rut: String, contrasena: String) -> Unit,
     onIrARegistro: () -> Unit = {},
-    onIrARecuperar: () -> Unit = {}
+    onIrARecuperar: () -> Unit = {},
+    onLimpiarError: (String) -> Unit = {}
 ) {
     var rut by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
-    var errorMensaje by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 title = { Text("Escuela Básica Escritora Marcela Paz") }
             )
@@ -42,12 +43,21 @@ fun PantallaLogin(
         Column(
             modifier = Modifier
                 .padding(innerPadding)
-                .padding(32.dp)
-                .fillMaxSize(),
+                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text("Gestión de Incidencias", fontSize = 20.sp)
+            val errorRut = errores["rut"]
+            val errorContrasena = errores["contrasena"]
+
+            Text(
+                text = "Gestión de Incidencias",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -55,13 +65,19 @@ fun PantallaLogin(
                 value = rut,
                 onValueChange = {
                     rut = it
-                    if (errorMensaje.isNotEmpty()) errorMensaje = ""
+                    onLimpiarError("rut")
                 },
                 label = { Text("RUT o Identificador") },
-                placeholder = { Text("Ej: 12.345.678-9") },
+                placeholder = { Text("Ej: 12.345.678-5") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !cargando
+                enabled = !cargando,
+                isError = errorRut != null,
+                supportingText = { MensajeErrorCampo(errorRut) },
+                trailingIcon = {
+                    IconoEstadoCampo(rut, errorRut, "rut" in camposValidados)
+                }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -70,41 +86,32 @@ fun PantallaLogin(
                 value = contrasena,
                 onValueChange = {
                     contrasena = it
-                    if (errorMensaje.isNotEmpty()) errorMensaje = ""
+                    onLimpiarError("contrasena")
                 },
                 label = { Text("Contraseña") },
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                ),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                enabled = !cargando
-            )
-
-            AnimatedVisibility(
-                visible = errorMensaje.isNotEmpty(),
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Column {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = errorMensaje,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
+                enabled = !cargando,
+                isError = errorContrasena != null,
+                supportingText = { MensajeErrorCampo(errorContrasena) },
+                trailingIcon = {
+                    IconoEstadoCampo(
+                        contrasena,
+                        errorContrasena,
+                        "contrasena" in camposValidados
                     )
                 }
-            }
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
 
             Button(
-                onClick = {
-                    if (rut.isBlank() || contrasena.isBlank()) {
-                        errorMensaje = "Ingresa tu RUT y contraseña."
-                    } else {
-                        onIngresar(rut.trim(), contrasena.trim())
-                    }
-                },
+                onClick = { onIngresar(rut.trim(), contrasena.trim()) },
                 enabled = !cargando,
                 modifier = Modifier.fillMaxWidth()
             ) {
