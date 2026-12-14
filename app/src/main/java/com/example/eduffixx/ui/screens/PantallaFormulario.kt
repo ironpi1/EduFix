@@ -1,10 +1,14 @@
 package com.example.eduffixx.ui.screens
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -62,6 +66,57 @@ fun PantallaFormulario(
     ) { exito: Boolean ->
         if (exito && fotoTemporalUri != null) {
             imagenUriGuardada = fotoTemporalUri.toString()
+        }
+    }
+
+    val abrirCamaraConUri = {
+        val uri = crearUriParaFoto(context)
+        fotoTemporalUri = uri
+        launcherCamara.launch(uri)
+    }
+
+    val abrirGaleriaPicker = {
+        launcherGaleria.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
+    }
+
+    val launcherPermisoCamara = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (concedido) {
+            abrirCamaraConUri()
+        }
+    }
+
+    val launcherPermisoGaleria = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (concedido) {
+            abrirGaleriaPicker()
+        }
+    }
+
+    val pedirPermisoCamara = {
+        val permiso = Manifest.permission.CAMERA
+        if (ContextCompat.checkSelfPermission(context, permiso) == PackageManager.PERMISSION_GRANTED) {
+            abrirCamaraConUri()
+        } else {
+            launcherPermisoCamara.launch(permiso)
+        }
+    }
+
+    val pedirPermisoGaleria = {
+        val permiso = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+        if (ContextCompat.checkSelfPermission(context, permiso) == PackageManager.PERMISSION_GRANTED) {
+            abrirGaleriaPicker()
+        } else {
+            launcherPermisoGaleria.launch(permiso)
         }
     }
 
@@ -192,11 +247,7 @@ fun PantallaFormulario(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedButton(
-                    onClick = {
-                        launcherGaleria.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
+                    onClick = { pedirPermisoGaleria() },
                     enabled = !cargando,
                     modifier = Modifier.weight(1f)
                 ) {
@@ -204,11 +255,7 @@ fun PantallaFormulario(
                 }
 
                 OutlinedButton(
-                    onClick = {
-                        val uri = crearUriParaFoto(context)
-                        fotoTemporalUri = uri
-                        launcherCamara.launch(uri)
-                    },
+                    onClick = { pedirPermisoCamara() },
                     enabled = !cargando,
                     modifier = Modifier.weight(1f)
                 ) {
