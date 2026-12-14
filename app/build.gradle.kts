@@ -1,9 +1,23 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     jacoco
 }
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) {
+        f.inputStream().use { load(it) }
+    }
+}
+val edufixStoreFile = localProps.getProperty("edufix.storeFile")
+val edufixStorePassword = localProps.getProperty("edufix.storePassword")
+val edufixKeyAlias = localProps.getProperty("edufix.keyAlias")
+val edufixKeyPassword = localProps.getProperty("edufix.keyPassword")
+val hayFirmaRelease = listOf(edufixStoreFile, edufixStorePassword, edufixKeyAlias, edufixKeyPassword).all { !it.isNullOrBlank() }
 
 android {
     namespace = "com.example.eduffixx"
@@ -19,8 +33,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hayFirmaRelease) {
+            create("release") {
+                storeFile = rootProject.file(edufixStoreFile!!)
+                storePassword = edufixStorePassword
+                keyAlias = edufixKeyAlias
+                keyPassword = edufixKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hayFirmaRelease) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

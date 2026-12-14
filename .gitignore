@@ -13,3 +13,7 @@ local.properties
 !release/
 !release/*.apk
 !release/*.jks
+
+# Generados de release (no versionar)
+app/release/output-metadata.json
+app/release/baselineProfiles/

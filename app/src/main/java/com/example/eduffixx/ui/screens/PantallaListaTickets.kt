@@ -190,46 +190,18 @@ fun PantallaListaTickets(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             AnimatedContent(targetState = Triple(pendientes, enProceso, resueltos), label = "resumen") { (p, e, r) ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceEvenly,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            "Pendientes",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                        Text(
-                                            "$p",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = Color(0xFFEF5350) // Rojo brillante
-                                        )
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Pendientes", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                        Text("$p", style = MaterialTheme.typography.titleMedium, color = Color(0xFFEF5350))
                                     }
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            "En proceso",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                        Text(
-                                            "$e",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = Color(0xFFFFEE58) // Amarillo brillante
-                                        )
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("En proceso", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                        Text("$e", style = MaterialTheme.typography.titleMedium, color = Color(0xFFFFEE58))
                                     }
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            "Resueltos",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                        Text(
-                                            "$r",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = Color(0xFF66BB6A) // Verde brillante
-                                        )
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Resueltos", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                        Text("$r", style = MaterialTheme.typography.titleMedium, color = Color(0xFF66BB6A))
                                     }
                                 }
                             }

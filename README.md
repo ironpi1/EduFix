@@ -28,17 +28,13 @@ Proyecto de la Evaluación Final Transversal (EFT), asignatura Desarrollo de Apl
 
 ## Roles y permisos
 
-| Rol | Puede crear tickets | Ve todos los tickets | Cambia estado | Elimina tickets | Gestiona usuarios |
-|---|:---:|:---:|:---:|:---:|:---:|
-| `SOLICITANTE` (docente o funcionario) | Sí | No (solo los suyos) | No | No | No |
-| `MANTENIMIENTO` | No | Sí | Sí | No | No |
-| `SUPERVISOR` | No | Sí | Sí | No | No |
-| `ADMINISTRADOR` | Sí | Sí | Sí | Sí | Sí |
-
-- El registro público **siempre crea `SOLICITANTE`**. Los demás roles los asigna un administrador.
-- Existe un **administrador inicial** que el backend crea al arrancar si no existe:
-  - Identificador: `admin@edufix`
-  - Contraseña: `Admin123`
+### Características Técnicas Destacadas:
+* **Offline-First con Cola de Sincronización**: Todos los tickets y datos de usuario se persisten localmente en **Room/SQLite** (`TicketLocal`, `UsuarioLocal`). Cuando la conexión falla (por ejemplo, al activar el **Modo Avión**), las operaciones de creación, edición y borrado quedan registradas con estados de sincronización (`PENDIENTE_CREAR`, `PENDIENTE_ACTUALIZAR`, `PENDIENTE_ELIMINAR`).
+* **Sincronización Automática con Mutex**: Mediante `NetworkObserver` (`ConnectivityManager.NetworkCallback`), la app detecta cuando se restablece la red y ejecuta la sincronización de pendientes en segundo plano sin duplicar registros.
+* **Consumo de Microservicios**: Conexión vía **Retrofit2 + Gson** a microservicios Spring Boot independientes.
+* **API Externa Integrada**: Consulta en vivo de la temperatura en San Bernardo mediante la API pública de **Open-Meteo**.
+* **Pruebas Unitarias Robustas**: 123 pruebas unitarias (JUnit 4, MockK, Coroutines Test). Cobertura de líneas (JaCoCo): **88.80%** en `viewmodel` y **85.16%** en `data.repository` (ambos ≥ 80%).
+---
 
   Solo para desarrollo y demostración. Cámbiala antes de cualquier uso real.
 
@@ -139,8 +135,12 @@ Las direcciones de los servicios están en `data/remote/RetrofitClient.kt` (`USU
 
 ## Pruebas unitarias y cobertura
 
-La app tiene **72 pruebas unitarias** (JUnit 4, MockK y `kotlinx-coroutines-test`) para ViewModels, repositorios, validadores y la jerarquía de roles. Las pruebas usan mocks: no hay red ni base de datos reales.
+## Pruebas Unitarias y Cobertura
 
+El proyecto cuenta con **123 pruebas unitarias** (`@Test`) en `app/src/test` (8 archivos), ejecutadas con JUnit 4 + MockK + Coroutines Test. Cobertura de **líneas** medida con JaCoCo (reporte `:app:jacocoTestReport`): **viewmodel 88.80%** (349 cubiertas / 393 líneas, paquete `com.example.eduffixx.viewmodel`) y **data.repository 85.16%** (241 cubiertas / 283 líneas, paquete `com.example.eduffixx.data.repository`).
+
+### Ejecutar las Pruebas Unitarias:
+En la terminal de Android Studio (PowerShell):
 ```powershell
 .\gradlew testDebugUnitTest
 ```
@@ -159,23 +159,32 @@ Se genera en `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
 
 ## Firma y APK release
 
-- **Almacén de claves:** `release/edufix-release.jks`
-- **Alias de la clave:** `edufix`
-- **APK firmado:** `release/app-release.apk`
+## Generación de APK Firmado (Release)
 
-> Completar antes de entregar: confirmar que el `.jks` y el APK firmado están subidos al repositorio, y que `app/build.gradle.kts` tiene el bloque `signingConfigs`. Las contraseñas **no** se publican aquí: se leen desde `local.properties` (que no se sube al repositorio).
+La firma de `release` se configura en `app/build.gradle.kts` con `signingConfigs`, leyendo las claves desde `local.properties` (archivo local, **no versionado**). Si las claves no existen, el build `release` compila sin firma y `debug` no cambia.
 
-Para generar el APK firmado:
+Claves esperadas en `local.properties` (sin valores reales):
+
+```properties
+edufix.storeFile=../release/edufix-release.jks
+edufix.storePassword=TU_PASSWORD_DEL_KEYSTORE
+edufix.keyAlias=edufix
+edufix.keyPassword=TU_PASSWORD_DE_LA_CLAVE
+```
+
+- `edufix.storeFile`: ruta relativa al archivo `.jks` (lo genera/entrega el compañero).
+- Las contraseñas y el `.jks` **no** se suben al repositorio.
+
+Para generar el APK firmado (cuando el `.jks` y las claves estén disponibles):
 ```powershell
 .\gradlew assembleRelease
 ```
+El APK queda en `app/build/outputs/apk/release/`.
 
-Para verificar la firma:
+Verificación de firma (con `apksigner` del Android SDK):
 ```powershell
-apksigner verify --verbose release\app-release.apk
+apksigner verify --verbose app\build\outputs\apk\release\app-release.apk
 ```
-
-## Permisos del dispositivo
 
 - `INTERNET` y `ACCESS_NETWORK_STATE`: consultas a los servicios y detección de conexión.
 - Cámara: se usa la app de cámara del sistema (`TakePicture`) y la foto se comparte mediante `FileProvider`.
