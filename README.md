@@ -37,7 +37,7 @@ Proyecto de la Evaluación Final Transversal (EFT), asignatura Desarrollo de Apl
 
 - El registro público **siempre crea `SOLICITANTE`**. Los demás roles los asigna un administrador.
 - Existe un **administrador inicial** que el backend crea al arrancar si no existe:
-  - RUT: `admin@edufix`
+  - Identificador: `admin@edufix`
   - Contraseña: `Admin123`
 
   Solo para desarrollo y demostración. Cámbiala antes de cualquier uso real.
